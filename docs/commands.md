@@ -15,9 +15,10 @@ Wire these as `package.json` scripts (`"dev": "njin dev"`, etc.) to run them via
 
 ## Check your work
 
-Commands that let you plan, build and verify without guessing. Run them from the project root; each takes `--json`.
+Commands that let you plan, build and verify without guessing. Run them from the project root; `check` and `inspect` take `--json`.
 
 ```bash
+bun run check               # njin check and the tests, the one command that says whether it is done
 bunx njin docs [topic]      # the guides for this version of njin (no topic: the list)
 bunx njin inspect           # what the project holds: models and their fields, vars, pages, routes
 bunx njin make:model post   # also: vars, helper, event, route, page, layout, component

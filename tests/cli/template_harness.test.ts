@@ -15,7 +15,7 @@ const sources = async () => [
 ];
 
 it("ships skills whose name is their folder and that say when to use them", async () => {
-  expect(skills).toEqual(["alpine", "edgejs", "njin", "tailwind"]);
+  expect(skills).toEqual(["edgejs", "njin", "njin-plan", "tailwind"]);
 
   for (const skill of skills) {
     const text = await read(join(skillsDir, skill, "SKILL.md"));
@@ -59,4 +59,21 @@ it("only points at guides that exist", async () => {
       expect(findTopics(topics, topic!).length).toBeGreaterThan(0);
     }
   }
+});
+
+it("maps every need to a guide that exists, and gives the project one command to check", async () => {
+  const topics = await topicsIn();
+  const agents = await read(join(template, "AGENTS.md"));
+
+  const mapped = [...agents.matchAll(/`docs ([a-z][a-z-]*)`/g)].map(
+    (m) => m[1]!,
+  );
+  expect(mapped.length).toBeGreaterThan(8);
+  for (const topic of mapped) {
+    expect(topics.some((t) => t.slug === topic)).toBe(true);
+  }
+
+  const pkg = JSON.parse(await read(join(template, "package.json")));
+  expect(pkg.scripts.check).toContain("njin check");
+  expect(agents).toContain("bun run check");
 });

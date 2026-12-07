@@ -6,7 +6,8 @@
     "dev": "njin dev",
     "build": "njin build",
     "start": "njin start",
-    "test": "bun test --isolate"
+    "test": "bun test --isolate",
+    "check": "njin check && bun test --isolate --pass-with-no-tests"
   },
   "dependencies": {
     "zod": "^4.4.3",
