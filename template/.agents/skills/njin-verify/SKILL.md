@@ -7,9 +7,13 @@ description: Verify work on this njin project before calling it done. Use at the
 
 Done means every line below is true. Run them; do not reason about them.
 
-1. **`bunx njin check` is clean.** It covers config, every registered file, models, templates, a boot on a throwaway database, tsc and biome. Fix what it names (kind, file, line) and run it again. A hook also runs it when you stop.
+1. **`bunx njin check` is clean.** It covers config, every registered file, models, templates, a boot on a throwaway database, tsc and biome. Fix what it names (kind, file, line) and run it again.
 2. **Each page you touched renders what it should.** `bunx njin render <path> --summary` (with `--seed rows.json` for content). Check the status and that the title, h1 and text are the ones you meant. Also render a path that should 404.
-3. **Each endpoint you touched answers right**, for the allowed case and the refused one: `bunx njin request GET /api/x --as admin`, and the same without `--as` (expect 401) or as a user with fewer rights.
+3. **Each endpoint you touched answers right**, at its boundaries:
+   - no credentials: `bunx njin request GET /api/x` is 401;
+   - a signed-in user without the right (`createUser({ groups: [] })` in a test): 403;
+   - invalid input: a 4xx whose message names the field;
+   - the happy path: the status and body you expect, and the record it left behind.
 4. **A test covers the behaviour** and passes: `bun run test`.
 
 ## A test

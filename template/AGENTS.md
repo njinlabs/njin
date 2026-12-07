@@ -1,12 +1,42 @@
-# Instructions for AI agents
+# njin project
 
-This is an [njin](https://njin.run) project. **Read `CLAUDE.md` in this folder before you change anything.** It is the full reference for njin: models, vars, views, events, plugins, the REST API, access control and the commands.
+This is an [njin](https://njin.run) project: one Zod model gives a REST API, an admin form, an MCP server for agents and server-rendered pages. Stack: Bun, Elysia, EdgeJS, Vite, Tailwind CSS v4, Alpine.js.
 
-The essentials:
+## Project layout
 
-- The framework lives in `node_modules/@njinlabs/njin`. There is no framework source in this project to read or modify.
-- To add a feature, only create or edit: `config.ts`, `src/models/`, `src/vars/`, `src/helpers/`, `src/events/`, `src/views/` (pages, layouts, components), and `src/client/`.
-- Register new models, vars, helpers, events and plugins in `config.ts`.
-- Use `logger()` from `@njinlabs/njin/logger` instead of `console.*` inside handlers, hooks and events.
-- Run `bun run dev` to start the site and `bun run test` to run the tests.
-- Work in a loop: plan (`bunx njin inspect`, `bunx njin docs <topic>`), build (`bunx njin make:<kind> <name>` writes a file and registers it in `config.ts`), verify (`bunx njin check`, `bunx njin render <path> --summary`, `bunx njin request ...`, tests). The skills in `.claude/skills` (`njin-plan`, `njin-model`, `njin-view`, `njin-verify`, `njin-plugin`) describe each step, and a hook runs `njin check` after edits and before you stop.
+The framework lives in `node_modules/@njinlabs/njin`. There is no framework source here to read or change. To add a feature, only create or edit:
+
+- `config.ts`: registers models, vars, helpers, events, routes and plugins, and sets the database, file adapter, port, languages.
+- `src/models/`: data models. `src/vars/`: singleton settings groups (site name, SEO defaults, switches).
+- `src/helpers/`: stateless functions exposed as template globals. `src/events/`: event definitions and listeners.
+- `src/views/pages/`: pages, one file per route (`blog/[slug].edge` is `/blog/:slug`). `src/views/layouts/`, `src/views/components/`, `src/views/errors/`.
+- `src/client/`: the frontend entry (`main.ts`, `app.css`). `tests/`: tests.
+- `_admin/` is the admin panel, downloaded by `njin create` and refreshed by `njin update`. Do not edit it.
+
+## Commands
+
+- `bun run dev` starts the site (hot reload). `bun run test` runs the tests. `bunx njin build` / `start` for production.
+- `bunx njin inspect` lists what the project holds: models and their fields, vars, pages, routes.
+- `bunx njin docs [topic]` prints a guide for the installed version (no topic: the list). `--path` prints the folder.
+- `bunx njin make:<kind> <name>` writes a file and registers it in `config.ts`. Kinds: model, vars, helper, event, route, page, layout, component.
+- `bunx njin check` checks config, every registered file, models, templates, a boot, tsc and biome, and exits 1 with `file:line` on any problem.
+- `bunx njin render <path> --summary` shows a page as a browser gets it. `bunx njin request GET /api/x --as admin` calls the API. `bunx njin seed <model> --data '<json>'` adds records. Add `--seed rows.json` to `render` and `request` to try them with content.
+
+## Conventions
+
+- Read the guide before you use a framework API (`bunx njin docs models`, `vars`, `edgejs-templates`, `events`, `testing`, `access-control` ...). Do not guess njin APIs from other frameworks.
+- A file under `src/models`, `src/vars` or `src/helpers` that `config.ts` does not import does nothing. Use `make:*`, or register it yourself. `check` reports the ones missed.
+- Imports: model builders (`makeModel`, `text`, `relation`, ...) from `"@njinlabs/njin"`; `defineConfig` from `"@njinlabs/njin/config"`; file adapters from `"@njinlabs/njin/adapters/*"`; `logger()` from `"@njinlabs/njin/logger"`. Use `logger()`, not `console.*`, inside handlers, hooks and events, and call it inside functions.
+- Check the files next to the one you are adding and match them. Keep it simple and explicit.
+- Do not invent business facts (prices, addresses, claims) or content the user has not given you; ask.
+- A change is done when `bunx njin check` is clean, the pages it touches `render` with the content you expect, and a test covers the behaviour. Say what you ran and what it showed; do not call it done with a failure you left.
+
+## Skills
+
+Load the one that fits the task from `.agents/skills/`:
+
+- `njin-plan`: before building. Read what exists, settle what the user must decide, write a plan with checks that can fail.
+- `njin-model`: models and vars: which to use, languages, drafts, slugs, relations.
+- `njin-view`: pages, layouts, components, and checking what a page really renders.
+- `njin-verify`: before saying it works. The checklist, a test, and how to report.
+- `njin-plugin`: only for a reusable feature other projects would install.

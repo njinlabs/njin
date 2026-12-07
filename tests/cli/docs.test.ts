@@ -1,31 +1,44 @@
 import { expect, it } from "bun:test";
-import {
-  findSections,
-  readReference,
-  sectionsOf,
-  slugOf,
-} from "../../src/cli/project_docs";
+import { findTopics, topicsIn } from "../../src/cli/project_docs";
 
-it("names a topic by the first part of its heading", () => {
-  expect(slugOf("Vars — user-editable settings")).toBe("vars");
-  expect(slugOf("Frontend (Tailwind + Alpine.js)")).toBe("frontend");
-  expect(slugOf("File-based routing")).toBe("file-based-routing");
-});
+it("lists one guide per file, titled by its heading", async () => {
+  const topics = await topicsIn();
+  const models = topics.find((t) => t.slug === "models");
 
-it("cuts the reference at its headings, leaving a heading inside a code fence alone", () => {
-  const sections = sectionsOf(
-    "# T\n\n## One\n\n```md\n## not a heading\n```\n\n## Two\nbody\n",
+  expect(models?.title).toBe("Models");
+  expect(topics.map((t) => t.slug)).toEqual(
+    expect.arrayContaining([
+      "models",
+      "vars",
+      "edgejs-templates",
+      "testing",
+      "commands",
+    ]),
   );
-
-  expect(sections.map((s) => s.slug)).toEqual(["one", "two"]);
-  expect(sections[0]!.body).toContain("## not a heading");
 });
 
-it("finds a topic by name or by a word in its heading", async () => {
-  const sections = sectionsOf(await readReference());
+it("finds a guide by name or by a word in its slug or title", async () => {
+  const topics = await topicsIn();
 
-  expect(findSections(sections, "models")[0]?.heading).toBe("Models");
-  expect(findSections(sections, "routing")[0]?.slug).toBe("file-based-routing");
-  expect(findSections(sections, "check")[0]?.body).toContain("njin check");
-  expect(findSections(sections, "zzz")).toEqual([]);
+  expect(findTopics(topics, "models")[0]?.slug).toBe("models");
+  expect(findTopics(topics, "routing")[0]?.slug).toBe("file-based-routing");
+  expect(findTopics(topics, "alpine")[0]?.slug).toBe("frontend");
+  expect(findTopics(topics, "zzz")).toEqual([]);
+});
+
+it("documents the commands of its own CLI", async () => {
+  const commands = await Bun.file(
+    new URL("../../docs/commands.md", import.meta.url),
+  ).text();
+
+  for (const command of [
+    "check",
+    "inspect",
+    "render",
+    "request",
+    "seed",
+    "docs",
+  ]) {
+    expect(commands).toContain(`njin ${command}`);
+  }
 });

@@ -21,7 +21,7 @@ panel is a separate repo, [njin-admin](https://github.com/njinlabs/njin-admin), 
   - `api/`: what a project or plugin defines (routes, events, helpers, MCP tools, `definePlugin`).
   - `http/`, `runtime/` (config, boot, worker), `vars/` (settings), `module/`, `db/` (internal tables).
 - `src/models/`: built-in models (`user`, `file`, `access_group`).
-- `template/`: what `njin create` copies. `template/CLAUDE.md` is the guide for projects built *with* njin; it is not about
+- `template/`: what `njin create` copies. `template/AGENTS.md` and `.agents/skills` are the entry for an agent in a project built *with* njin; it is not about
   this repo.
 - `playground/` is gitignored: a project for trying things, linked to this package with `bun link`.
 - `tests/` mirrors `src/`: `tests/core/**` for `src/core`, `tests/modules` for `src/modules`, `tests/cli`; shared helpers
@@ -47,7 +47,7 @@ CI runs `biome ci`, `tsc --noEmit` and the tests. All three must pass.
 - Modules are mounted on `makeFakeElysia()` (`tests/helpers/fake_elysia.ts`) and exercised with `app.handle(new Request(...))`.
 - Code that reads config (`publicBase`, the session cookie's `Secure` flag) needs `getConfig` mocked with `mock.module`.
 - Each new behaviour gets a test in the mirrored folder; a change to an endpoint's contract updates
-  `template/CLAUDE.md` in the same commit.
+  the guide in `docs/` (shipped in the package, read by `njin docs`) in the same commit.
 
 ## Auth model (what several files depend on)
 

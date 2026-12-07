@@ -29,7 +29,7 @@
   },
   "files": [
     "src",
-    "template/CLAUDE.md",
+    "docs",
     "LICENSE"
   ],
   "scripts": {

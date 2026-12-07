@@ -1,20 +1,28 @@
-import { findSections, readReference, sectionsOf } from "./project_docs";
+import { docsDir, findTopics, topicsIn } from "./project_docs";
 
-// `njin docs [topic]`: the reference for building a project, for the installed version.
-const sections = sectionsOf(await readReference());
-const query = process.argv.slice(3).join(" ");
+// `njin docs [topic]`: the guides for the installed version. `--path` prints the folder.
+const args = process.argv.slice(3);
 
-if (!query) {
-  console.log("Topics (run `njin docs <topic>`):\n");
-  for (const s of sections) console.log(`  ${s.slug.padEnd(24)} ${s.heading}`);
+if (args.includes("--path")) {
+  console.log(docsDir());
   process.exit(0);
 }
 
-const found = findSections(sections, query);
+const topics = await topicsIn();
+const query = args.join(" ");
+
+if (!query) {
+  console.log("Guides (run `njin docs <topic>`):\n");
+  for (const t of topics) console.log(`  ${t.slug.padEnd(22)} ${t.title}`);
+  process.exit(0);
+}
+
+const found = findTopics(topics, query);
 if (found.length === 0) {
   console.error(
-    `No topic matches "${query}". Topics: ${sections.map((s) => s.slug).join(", ")}`,
+    `No guide matches "${query}". Guides: ${topics.map((t) => t.slug).join(", ")}`,
   );
   process.exit(1);
 }
-console.log(found.map((s) => s.body).join("\n\n"));
+const texts = await Promise.all(found.map((t) => Bun.file(t.file).text()));
+console.log(texts.join("\n\n").trim());

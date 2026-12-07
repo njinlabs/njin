@@ -1,45 +1,29 @@
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
-// `njin docs`: the reference for building a project, in the version of njin installed. It is the
-// template's CLAUDE.md, cut into one section per `##` heading, so there is one text to keep.
+// `njin docs`: the guides for building a project, as Markdown in docs/ of the installed package,
+// so what an agent reads is always the version the project runs on.
 
-export type Section = { slug: string; heading: string; body: string };
+export type Topic = { slug: string; title: string; file: string };
 
-export const slugOf = (heading: string) =>
-  heading
-    .toLowerCase()
-    .split(/\s+[—–-]\s+|\s+\(/)[0]!
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+export const docsDir = () => join(import.meta.dir, "../../docs");
 
-export const sectionsOf = (markdown: string): Section[] => {
-  const sections: Section[] = [];
-  let current: Section | undefined;
-  let fenced = false;
-
-  for (const line of markdown.split(/\r?\n/)) {
-    if (line.startsWith("```")) fenced = !fenced;
-    const heading = !fenced && /^## (.+)$/.exec(line)?.[1];
-    if (heading) {
-      current = { slug: slugOf(heading), heading, body: "" };
-      sections.push(current);
-    }
-    if (current) current.body += `${line}\n`;
+export const topicsIn = async (dir = docsDir()): Promise<Topic[]> => {
+  const topics: Topic[] = [];
+  for (const name of readdirSync(dir).sort()) {
+    if (!name.endsWith(".md")) continue;
+    const file = join(dir, name);
+    const title = /^# (.+)$/m.exec(await Bun.file(file).text())?.[1] ?? name;
+    topics.push({ slug: name.replace(/\.md$/, ""), title, file });
   }
-  return sections.map((s) => ({
-    ...s,
-    body: s.body.replace(/\n+---\n*$/, "\n").trim(),
-  }));
+  return topics;
 };
 
-export const findSections = (sections: Section[], query: string): Section[] => {
+export const findTopics = (topics: Topic[], query: string): Topic[] => {
   const q = query.toLowerCase().trim();
-  const exact = sections.filter((s) => s.slug === q);
+  const exact = topics.filter((t) => t.slug === q);
   if (exact.length) return exact;
-  return sections.filter(
-    (s) => s.slug.includes(q) || s.heading.toLowerCase().includes(q),
+  return topics.filter(
+    (t) => t.slug.includes(q) || t.title.toLowerCase().includes(q),
   );
 };
-
-export const readReference = async (): Promise<string> =>
-  Bun.file(join(import.meta.dir, "../../template/CLAUDE.md")).text();
