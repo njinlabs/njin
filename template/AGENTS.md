@@ -17,16 +17,20 @@ The framework lives in `node_modules/@njinlabs/njin`. There is no framework sour
 
 1. **Plan.** `bunx njin inspect` to see what exists, `bun run check` to see whether it is clean, then read the docs for what you will use (map below). Ask the user about anything you would otherwise invent. Write the plan with, for each step, one check that can fail. Load the `njin-plan` skill.
 2. **Build.** `bunx njin make:<kind> <name>` writes a file and registers it in `config.ts`. Kinds: model, vars, helper, event, route, page, layout, component (`plugin:create <name>` for a plugin). Edit what it wrote.
-3. **Check.** `bun run check` (runs `njin check` and the tests). Then the checks from the plan: `bunx njin render <path> --summary`, `bunx njin request GET /api/x --as admin`, and for anything visible `bunx njin browse <path>` against `bun run dev`. `browse` does not click: to open a menu or fill a form, use the browser tool you have (for example the Claude in Chrome extension or a Playwright server). Fix what they name and run them again.
+3. **Check.** `bun run check` (runs `njin check` and the tests). Then the checks from the plan: `bunx njin render <path> --summary`, `bunx njin request GET /api/x --as admin`, and for anything visible, look at it in a browser (below). Fix what they name and run them again.
 
 A task is done when `bun run check` passes, the pages you touched render the content you expect, and a test covers the behaviour. Say what you ran and what it showed. Do not call it done with a failure you left. A git pre-commit hook runs the same check: `git config core.hooksPath .githooks`.
+
+## Looking at it in a browser
+
+Use the best browser tool you have: the Claude in Chrome extension, a Playwright or Chrome DevTools server, the browser of your IDE. Start the site with `bun run dev`, open the page at a phone width and a desktop width, use what you built (open the menu, fill the form, change the language), and read the console. Only if you have no such tool, run `bunx njin browse <path>`.
 
 ## Commands
 
 - `bun run dev` starts the site (hot reload). `bun run check` checks and tests. `bunx njin build` / `start` for production.
 - `bunx njin inspect` lists models and fields, vars, pages, routes. `bunx njin check` checks config, every registered file, models, templates, a boot, tsc and biome, and exits 1 with `file:line`.
 - `bunx njin render <path> --summary` shows a page as a browser gets it. `bunx njin request GET /api/x --as admin` calls the API. `bunx njin seed <model> --data '<json>'` adds records. Add `--seed rows.json` to `render` and `request` to try them with content.
-- `bunx njin browse <path>` opens the running site (`bun run dev`) in the Chrome, Chromium, Edge or Brave on this machine (Bun.WebView) and reports script errors, failed requests, sideways scrolling and broken images; `--shot <dir>` saves screenshots.
+- `bunx njin browse <path>` is the fallback when you have no browser tool of your own: it opens the running site (`bun run dev`) in the Chrome, Chromium, Edge or Brave on this machine and reports script errors, failed requests, sideways scrolling and broken images (`--shot <dir>` saves screenshots). It does not click.
 - `bunx njin docs [page]` prints a documentation page for the installed version (`--search <words>`, `--path`).
 
 ## What to read for what

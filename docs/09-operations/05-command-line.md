@@ -77,6 +77,8 @@ Creates records in the project's own database. Each row is checked by the model'
 
 ### njin browse
 
+A fallback for an agent that has no browser tool of its own. An agent that does, such as one with the Claude in Chrome extension or a Playwright server, should use that: it can click, fill in forms and see the page the way a visitor does. `njin browse` only loads the page and reports what it finds.
+
 ```bash
 bunx njin browse / /about --shot shots
 ```

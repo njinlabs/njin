@@ -38,7 +38,7 @@ The agent works in three steps.
 
 1. **Plan.** `bunx njin inspect` shows what the project holds, and `bun run check` shows whether it is clean. The agent reads the docs for what it will use (`bunx njin docs`, or [njin.run/llms.txt](https://njin.run/llms.txt)), asks you about anything it would otherwise invent, and writes a plan with a check for every step.
 2. **Build.** `bunx njin make:model post` and its siblings write a file and register it in `config.ts`, which is the step that is easiest to forget.
-3. **Check.** `bun run check` runs `njin check` and the tests. `njin render` and `njin request` show what a page and an endpoint really return, and `njin browse` opens the running site in a browser to find script errors and layout problems.
+3. **Check.** `bun run check` runs `njin check` and the tests. `njin render` and `njin request` show what a page and an endpoint really return, and for anything visible the agent opens the running site in a browser.
 
 A task is done when `bun run check` passes, the pages that changed render what you expect, and a test covers the behaviour. These commands are described in [The njin command](/docs/operations/command-line).
 
@@ -50,9 +50,11 @@ git config core.hooksPath .githooks
 
 ## Seeing the page in a browser
 
-`bunx njin browse /about` opens the running site (start it with `bun run dev`) in the Chrome, Chromium, Edge or Brave already on the machine, at a phone width and a desktop width, and reports what only a browser finds: script errors, failed requests, a layout that scrolls sideways, images that did not load, Alpine that did not start. It is built on Bun's own `Bun.WebView`, so there is nothing to install (on Windows the Edge that comes with the system is enough), and it works with any agent. `--shot <folder>` also saves a screenshot per page.
+An agent should use the best browser tool it has: the Claude in Chrome extension, a Playwright or Chrome DevTools server, or the browser of its IDE. With one of those it can open the running site (`bun run dev`) at a phone width and a desktop width, open a menu, fill in a form, change the language and read the console, which is the closest to what a visitor does.
 
-It does not click through the page. When an agent has a browser tool of its own, such as the Claude in Chrome extension or a Playwright server, it can use that to open a menu, fill in a form and look at the result.
+An agent without such a tool has `njin browse` as the fallback. `bunx njin browse /about` opens the running site (start it with `bun run dev`) in the Chrome, Chromium, Edge or Brave already on the machine, at a phone width and a desktop width, and reports what only a browser finds: script errors, failed requests, a layout that scrolls sideways, images that did not load, Alpine that did not start. It is built on Bun's own `Bun.WebView`, so there is nothing to install (on Windows the Edge that comes with the system is enough), and it works with any agent. `--shot <folder>` also saves a screenshot per page.
+
+It does not click through the page: that is what the agent's own browser tool is for.
 
 ## What to ask for
 
