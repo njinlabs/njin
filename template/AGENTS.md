@@ -24,7 +24,7 @@ The framework lives in `node_modules/@njinlabs/njin`. There is no framework sour
 
 ## Conventions
 
-- Read the guide before you use a framework API (`bunx njin docs models`, `vars`, `edgejs-templates`, `events`, `testing`, `access-control` ...). Do not guess njin APIs from other frameworks.
+- Read the docs before you use a framework API: https://njin.run/llms.txt (index) and https://njin.run/llms-full.txt (everything), or `bunx njin docs <topic>` for the installed version. Do not guess njin APIs from other frameworks.
 - A file under `src/models`, `src/vars` or `src/helpers` that `config.ts` does not import does nothing. Use `make:*`, or register it yourself. `check` reports the ones missed.
 - Imports: model builders (`makeModel`, `text`, `relation`, ...) from `"@njinlabs/njin"`; `defineConfig` from `"@njinlabs/njin/config"`; file adapters from `"@njinlabs/njin/adapters/*"`; `logger()` from `"@njinlabs/njin/logger"`. Use `logger()`, not `console.*`, inside handlers, hooks and events, and call it inside functions.
 - Check the files next to the one you are adding and match them. Keep it simple and explicit.
@@ -35,8 +35,8 @@ The framework lives in `node_modules/@njinlabs/njin`. There is no framework sour
 
 Load the one that fits the task from `.agents/skills/`:
 
-- `njin-plan`: before building. Read what exists, settle what the user must decide, write a plan with checks that can fail.
-- `njin-model`: models and vars: which to use, languages, drafts, slugs, relations.
-- `njin-view`: pages, layouts, components, and checking what a page really renders.
-- `njin-verify`: before saying it works. The checklist, a test, and how to report.
-- `njin-plugin`: only for a reusable feature other projects would install.
+- `njin`: how to build with njin (models, vars, pages, config), where the docs are, and how to verify.
+- `edgejs`: how to write `.edge` templates correctly (Edge is not Blade, Twig or Handlebars).
+- `alpine`: behaviour with Alpine.js and Vite: JavaScript in `src/client/*.ts`, npm packages with `bun add`.
+- `tailwind`: Tailwind v4 in this project: what changed from v3, theme tokens, components instead of `@apply`.
+- `ui-design`: page structure, spacing, type, color, buttons, images, responsive and accessibility basics.

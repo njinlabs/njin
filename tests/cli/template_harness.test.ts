@@ -15,13 +15,7 @@ const sources = async () => [
 ];
 
 it("ships skills whose name is their folder and that say when to use them", async () => {
-  expect(skills).toEqual([
-    "njin-model",
-    "njin-plan",
-    "njin-plugin",
-    "njin-verify",
-    "njin-view",
-  ]);
+  expect(skills).toEqual(["alpine", "edgejs", "njin", "tailwind", "ui-design"]);
 
   for (const skill of skills) {
     const text = await read(join(skillsDir, skill, "SKILL.md"));
