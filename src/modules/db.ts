@@ -2,6 +2,7 @@ import type { DbAdapter, TableDef } from "../core/db/contract";
 import { internalTables } from "../core/db/internal";
 import { makeModule } from "../core/module";
 import { getConfig } from "../core/runtime/config";
+import { hot, isHot, oncePerProcess } from "../core/runtime/hot";
 import { isDraftableVars } from "../core/vars";
 
 // Every table the app will touch: njin's own, the built-in user/file models, then whatever
@@ -58,8 +59,24 @@ const db = makeModule(() => {
   // window where `db()` returned an instance that existed but had never connected,
   // so any DB call made from a plugin's init() failed with ConnectionUnavailableError.
   fn.init = async () => {
-    adapter = getConfig().adapters.db;
-    await adapter.connect();
+    const wanted = getConfig().adapters.db;
+    const key = `${wanted.name}|${wanted.describe?.() ?? ""}`;
+
+    if (isHot() && hot.adapter && hot.adapterKey === key) {
+      // A reload of the same database: the connection stays, only the code in front of it is new.
+      adapter = hot.adapter;
+      getConfig().adapters.db = adapter;
+    } else {
+      // A different database (or the first): an embedded engine holds its files exclusively, so
+      // the old connection goes before the new one comes.
+      if (isHot()) await hot.adapter?.close();
+      adapter = wanted;
+      await adapter.connect();
+      if (isHot()) {
+        hot.adapter = adapter;
+        hot.adapterKey = key;
+      }
+    }
 
     return {
       // Deferred to spin(), not run here — see collectTables(). Every module's init() has
@@ -79,13 +96,16 @@ const db = makeModule(() => {
           if (isDraftableVars(group)) await group.backfillPublished();
         }
 
-        const shutdown = async () => {
-          await adapter.close();
-          process.exit(0);
-        };
+        // Once per process: a reload would stack one more handler, each closing the connection.
+        oncePerProcess("db-shutdown", () => {
+          const shutdown = async () => {
+            await (isHot() ? hot.adapter : adapter)?.close();
+            process.exit(0);
+          };
 
-        process.once("SIGINT", shutdown);
-        process.once("SIGTERM", shutdown);
+          process.once("SIGINT", shutdown);
+          process.once("SIGTERM", shutdown);
+        });
       },
     };
   };

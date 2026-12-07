@@ -1,7 +1,9 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { DbAdapter } from "../db/contract";
+import { devOrigin } from "../http/dev_origin";
 import { getConfig } from "./config";
+import { getListeningPort, lanAddresses } from "./port";
 
 const c = {
   reset: "\x1b[0m",
@@ -38,12 +40,21 @@ const describeDatabase = (adapter: DbAdapter) =>
 // human-facing startup summary, not a structured log line.
 export const printBanner = ({ mode }: BootSummary): void => {
   const config = getConfig();
-  const port = config.port;
+  // What the server is listening on, which is not always what config.ts says (a busy port is skipped).
+  const port = getListeningPort() ?? config.port;
   const adminEntry = join(config.rootDir, "_admin", "index.html");
   const hasAdmin = existsSync(adminEntry);
 
   const rows: [string, string][] = [
     ["Local", `http://localhost:${port}`],
+    // Another device on the network (a phone) opens the site on these.
+    ...lanAddresses().map((ip): [string, string] => [
+      "Network",
+      `http://${ip}:${port}`,
+    ]),
+    ...(devOrigin("localhost")
+      ? [["Vite", devOrigin("localhost") as string] as [string, string]]
+      : []),
     ["Database", describeDatabase(config.adapters.db)],
     ["Models", `${config.models.length} registered`],
     hasAdmin

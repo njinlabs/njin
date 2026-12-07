@@ -1,4 +1,12 @@
-import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from "bun:test";
 import z from "zod";
 import * as realConfig from "../../src/core/runtime/config";
 
@@ -18,9 +26,11 @@ mock.module("../../src/core/runtime/worker", () => ({
 // --isolate, mock.module() replaces the module in a registry shared across the whole
 // test run, so a partial mock here would otherwise break other files that import
 // loadConfig from this same specifier.
+const fakeConfig = { port: 5555, portExplicit: false };
+
 mock.module("../../src/core/runtime/config", () => ({
   ...realConfig,
-  getConfig: () => ({ port: 5555 }),
+  getConfig: () => fakeConfig,
 }));
 
 const { UniqueConstraintError } = await import("../../src/core/model");
@@ -101,7 +111,7 @@ describe("elysia().spin", () => {
       elysia(),
     );
     try {
-      result.spin!();
+      await result.spin!();
       expect(listenSpy).toHaveBeenCalledWith(5555);
     } finally {
       listenSpy.mockRestore();
@@ -115,11 +125,78 @@ describe("elysia().spin", () => {
       elysia(),
     );
     try {
-      result.spin!();
+      await result.spin!();
       expect(listenSpy).not.toHaveBeenCalled();
       expect(serveWorkerCalls).toEqual([elysia()]);
     } finally {
       listenSpy.mockRestore();
     }
+  });
+
+  it("keeps the socket across a hot reload and answers with the new app", async () => {
+    const { hot } = await import("../../src/core/runtime/hot");
+    process.env.NJIN_HOT = "1";
+    Object.assign(fakeConfig, { port: 0 });
+    try {
+      const first = await elysia.init();
+      elysia().get("/which", () => "first");
+      await first.spin!();
+      const server = hot.server!;
+      const url = `http://localhost:${server.port}/which`;
+      expect(await (await fetch(url)).text()).toBe("first");
+
+      // The code was reloaded: a new app, the same socket.
+      const second = await elysia.init();
+      elysia().get("/which", () => "second");
+      await second.spin!();
+      expect(hot.server).toBe(server);
+      expect(await (await fetch(url)).text()).toBe("second");
+    } finally {
+      hot.server?.stop(true);
+      hot.server = undefined;
+      hot.app = undefined;
+      delete process.env.NJIN_HOT;
+      Object.assign(fakeConfig, { port: 5555 });
+    }
+  });
+
+  describe("with the port taken", () => {
+    // A real listener: a bind to a taken port does not fail everywhere, so the check connects.
+    const taken = Bun.serve({ port: 0, fetch: () => new Response("x") });
+    afterAll(() => taken.stop(true));
+
+    it("moves to the next free port when the project did not choose one", async () => {
+      Object.assign(fakeConfig, { port: taken.port, portExplicit: false });
+      const warn = spyOn(console, "warn").mockImplementation(() => {});
+      const result = await elysia.init();
+      const listenSpy = spyOn(elysia(), "listen").mockImplementation(() =>
+        elysia(),
+      );
+      try {
+        await result.spin!();
+        const [used] = listenSpy.mock.calls[0] as [number];
+        expect(used).toBeGreaterThan(taken.port!);
+        expect(warn).toHaveBeenCalledTimes(1);
+      } finally {
+        listenSpy.mockRestore();
+        warn.mockRestore();
+        Object.assign(fakeConfig, { port: 5555 });
+      }
+    });
+
+    it("refuses to start when the project chose that port", async () => {
+      Object.assign(fakeConfig, { port: taken.port, portExplicit: true });
+      const result = await elysia.init();
+      const listenSpy = spyOn(elysia(), "listen").mockImplementation(() =>
+        elysia(),
+      );
+      try {
+        await expect(result.spin!()).rejects.toThrow("already in use");
+        expect(listenSpy).not.toHaveBeenCalled();
+      } finally {
+        listenSpy.mockRestore();
+        Object.assign(fakeConfig, { port: 5555, portExplicit: false });
+      }
+    });
   });
 });

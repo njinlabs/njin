@@ -22,6 +22,8 @@ mock.module("../../src/core/runtime/config", () => ({
 }));
 
 mock.module("vite", () => ({
+  loadConfigFromFile: async () => undefined,
+  searchForWorkspaceRoot: (root: string) => root,
   createServer: async () => ({
     listen: async () => {},
     printUrls: () => {},

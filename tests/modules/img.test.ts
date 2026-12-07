@@ -58,3 +58,15 @@ describe("extractFilename", () => {
     expect(extractFilename("not a url")).toBe("image.webp");
   });
 });
+
+describe("isAllowed — the machine's own addresses", () => {
+  it("trusts them outside production, where a phone names the dev server by one", () => {
+    const own = Object.values(require("node:os").networkInterfaces())
+      .flat()
+      .find((entry: any) => entry?.family === "IPv4" && !entry.internal) as
+      | { address: string }
+      | undefined;
+    if (!own) return;
+    expect(isAllowed(`http://${own.address}:5173/img.png`, [])).toBe(true);
+  });
+});

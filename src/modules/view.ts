@@ -1,7 +1,15 @@
+import { utimesSync } from "node:fs";
 import { join } from "node:path";
 import { Edge } from "edge.js";
 import Elysia from "elysia";
-import { loadAdminPluginDev, setAdminDevUrl } from "../core/http/admin_dev";
+import type { ViteDevServer } from "vite";
+import {
+  getAdminDevContract,
+  loadAdminPluginDev,
+  setAdminDevContract,
+  setAdminDevUrl,
+} from "../core/http/admin_dev";
+import { devOrigin, enterRequest } from "../core/http/dev_origin";
 import { escapeHtml } from "../core/http/html_page";
 import { HttpError } from "../core/http/http_error";
 import {
@@ -13,6 +21,7 @@ import {
 } from "../core/http/static_cache";
 import { makeModule } from "../core/module";
 import { getConfig } from "../core/runtime/config";
+import { hot, isHot } from "../core/runtime/hot";
 import elysia from "./elysia";
 import logger from "./logger";
 
@@ -34,48 +43,113 @@ type ViteGlobal = {
   static: (path: string) => string;
 };
 
+// A template is read on every render, but the browser does not know it changed: Vite is told to
+// reload the page. A template that is added or removed is a route, and routes are made at boot, so
+// that one also asks for a reload of the server's code: Bun watches what the project imports, and
+// a template is not imported, so the project's config is touched to start one.
+const reloadOnTemplateChange = (server: ViteDevServer) => {
+  const pages = join(getConfig().rootDir, "src/views/pages").replace(
+    /\\/g,
+    "/",
+  );
+  const config = join(getConfig().rootDir, "config.ts");
+
+  const changed = (file: string) => {
+    if (file.endsWith(".edge")) server.ws?.send({ type: "full-reload" });
+  };
+  const routed = (file: string) => {
+    changed(file);
+    // The watcher names files with the platform's separators, Vite's own paths use slashes.
+    const path = file.split("\\").join("/");
+    if (isHot() && path.endsWith(".edge") && path.startsWith(pages)) {
+      const now = new Date();
+      utimesSync(config, now, now);
+    }
+  };
+  server.watcher?.on("change", changed);
+  server.watcher?.on("add", routed);
+  server.watcher?.on("unlink", routed);
+};
+
+// Under `njin dev` a hot reload keeps this server (its port, its module graph, the browsers'
+// connections) and builds the rest again; it is made again only when the admin's plugins change.
+const devServer = async (): Promise<ViteDevServer> => {
+  const plugins = getConfig().adminPlugins;
+  const key = JSON.stringify(plugins);
+
+  if (isHot() && hot.vite && hot.viteKey === key) {
+    setAdminDevContract(hot.adminContract);
+    return hot.vite;
+  }
+  if (isHot()) await hot.vite?.close();
+
+  const { createServer, searchForWorkspaceRoot, loadConfigFromFile } =
+    await import("vite");
+  const project = (
+    await loadConfigFromFile(
+      { command: "serve", mode: "development" },
+      undefined,
+      process.cwd(),
+    )
+  )?.config;
+  // The admin's plugins are served by this same dev server, on top of the project's own config.
+  const adminDev = await loadAdminPluginDev(
+    plugins,
+    searchForWorkspaceRoot,
+    async () => project?.plugins,
+  );
+  // A page on this machine's address (a phone on the same network) loads its scripts from the
+  // dev server too, so it must listen beyond localhost and answer another origin. What the
+  // project's own vite.config sets is left as it is.
+  const reachable = project?.server ?? {};
+  const server = await createServer({
+    ...(adminDev ? { plugins: adminDev } : {}),
+    server: {
+      ...(reachable.host === undefined ? { host: true } : {}),
+      ...(reachable.cors === undefined ? { cors: true } : {}),
+    },
+  });
+  await server.listen();
+
+  reloadOnTemplateChange(server);
+  process.once("SIGINT", () => server.close());
+  process.once("SIGTERM", () => server.close());
+
+  if (isHot()) {
+    hot.vite = server;
+    hot.viteKey = key;
+    hot.adminContract = getAdminDevContract();
+  }
+  return server;
+};
+
 export const buildViteGlobal = async (): Promise<ViteGlobal> => {
   // createTestApp() (core/api/testing.ts) sets NJIN_TEST: no dev server in a test run — the pages
   // still render live, only the asset tags fall back to the built manifest (or a comment).
   if (isDev && process.env.NJIN_TEST !== "1") {
-    const { createServer, searchForWorkspaceRoot, loadConfigFromFile } =
-      await import("vite");
-    // The admin's plugins are served by this same dev server, on top of the project's own config.
-    const adminDev = await loadAdminPluginDev(
-      getConfig().adminPlugins,
-      searchForWorkspaceRoot,
-      async () =>
-        (
-          await loadConfigFromFile(
-            { command: "serve", mode: "development" },
-            undefined,
-            process.cwd(),
-          )
-        )?.config.plugins,
-    );
-    const server = await createServer(adminDev ? { plugins: adminDev } : {});
-    await server.listen();
-    server.printUrls();
+    const server = await devServer();
 
+    // Vite moves on to the next port when its own is taken, so the port is read back, not assumed.
     const url =
       server.resolvedUrls?.local[0]?.replace(/\/$/, "") ??
       "http://localhost:5173";
 
     setAdminDevUrl(url);
-    process.once("SIGINT", () => server.close());
-    process.once("SIGTERM", () => server.close());
+
+    // Built per request, on the host the page is being served to (see core/http/dev_origin.ts).
+    const origin = () => devOrigin() ?? url;
 
     return {
       asset: (entry) => {
         if (entry.endsWith(".css")) {
-          return `<link rel="stylesheet" href="${url}/${entry}">`;
+          return `<link rel="stylesheet" href="${origin()}/${entry}">`;
         }
         return (
-          `<script type="module" src="${url}/@vite/client"></script>\n` +
-          `<script type="module" src="${url}/${entry}"></script>`
+          `<script type="module" src="${origin()}/@vite/client"></script>\n` +
+          `<script type="module" src="${origin()}/${entry}"></script>`
         );
       },
-      static: (path) => `${url}/${path.replace(/^\//, "")}`,
+      static: (path) => `${origin()}/${path.replace(/^\//, "")}`,
     };
   }
 
@@ -282,6 +356,9 @@ const view = makeModule(() => {
     if (!isDev) await purgeStatic(undefined, { warm: false });
 
     const controller = new Elysia();
+
+    // The page is built for the host it was asked on, which is where its Vite URLs point.
+    if (isDev) controller.onRequest(({ request }) => enterRequest(request));
 
     if (!isDev) {
       controller.get("/assets/*", async ({ params }) => {

@@ -585,7 +585,7 @@ Resize preserves aspect ratio (`fit: inside`) and never upscales.
 
 - Relative paths (`/api/file/...`) — always allowed
 - Same hostname as the request — always allowed (works in dev and production automatically)
-- `localhost` / `127.0.0.1` — always allowed (covers Vite dev server on port 5173)
+- `localhost` / `127.0.0.1`, and this machine's own network addresses — allowed outside production (covers the Vite dev server, also when a page is opened from a phone)
 - Other external hosts — must be listed in `config.ts`'s `img.hosts`
 
 Use `imgOptimize()` in templates:
@@ -811,10 +811,14 @@ it("lists posts for a signed-in user", async () => {
 ## Commands
 
 ```bash
-bunx njin dev      # dev server + Vite HMR (single command)
+bunx njin dev      # dev server + Vite HMR + restart on server changes (single command)
 bunx njin build    # build for production -> ./out (public/, _admin/, views/, compiled server)
 bunx njin start    # production, run from source (no compile)
 bunx njin update   # update @njinlabs/njin and the admin panel (--admin: panel only)
 ```
+
+`njin dev` runs under `bun --hot`: a change to `config.ts`, a model, route, hook, helper, event or any other module is a **hot reload**, in the same process. The app is built again from the new code in about half a second while the HTTP socket, the database connection and the Vite dev server stay up, so a browser never meets a closed port and the previous version keeps answering until the new one is ready. Scripts, styles and plugin admin code hot-update through Vite; a template change reloads the page; adding or removing a page in `src/views/pages` is a reload too. Module-level state of your own code (a cache in a variable, say) starts over on each reload, and in-memory state of njin (rate limits, the static page cache) too. A reload that fails (a syntax error, a throwing model file) prints why and leaves the previous version running; the next save is another try. A change to `.env*` starts the process again, because a process reads its environment only when it starts. `--no-watch` runs once, with no reload.
+
+From another device on the network (a phone), open the `Network` address the banner prints: the Vite assets are loaded from that same address, so nothing is hardcoded to `localhost`. A busy port is not taken over silently: with no `port` in `config.ts` the next free one is used (Vite does the same); with one set, `njin dev` stops and says so.
 
 Wire these as `package.json` scripts (`"dev": "njin dev"`, etc.) to run them via `bun run dev` instead.

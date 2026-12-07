@@ -2,17 +2,19 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { Plugin, PluginOption } from "vite";
+import { devOrigin, setDevUrl } from "./dev_origin";
 
 // The dev server's address, once it is listening: the manifest points the admin's plugins at it.
-let devUrl: string | undefined;
-
-export const setAdminDevUrl = (url: string | undefined) => {
-  devUrl = url?.replace(/\/$/, "");
-};
+export const setAdminDevUrl = setDevUrl;
 
 // The contract version of the installed admin. A plugin served from source is built against it by
 // definition, and the admin refuses a plugin that does not say which contract it is for.
 let devContract: number | undefined;
+
+export const getAdminDevContract = () => devContract;
+export const setAdminDevContract = (version: number | undefined) => {
+  devContract = version;
+};
 
 // Vite names files with forward slashes, on Windows too.
 const slashes = (path: string) => path.replace(/\\/g, "/");
@@ -74,7 +76,10 @@ const builtManifest = (rootDir?: string): ManifestPlugin[] => {
 export const adminManifest = (
   entries: string[],
   rootDir?: string,
+  // The host the admin was opened on: a phone loads the plugins from the machine's address.
+  host?: string,
 ): { plugins: ManifestPlugin[] } => {
+  const devUrl = devOrigin(host);
   if (!devUrl) return { plugins: builtManifest(rootDir) };
 
   return {

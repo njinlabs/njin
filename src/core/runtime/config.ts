@@ -177,6 +177,8 @@ export type NjinConfig = {
 
 export type ResolvedConfig = {
   port: number;
+  // Whether the project chose the port; one it did not choose may be skipped when busy (development).
+  portExplicit?: boolean;
   publicUrl?: string;
   mcp: { redirectUris: string[]; tools: McpToolFactory[] };
   logger: { level: Level; console: boolean; streams: LoggerStream[] };
@@ -263,6 +265,7 @@ export const loadConfig = async (preloaded?: NjinConfig): Promise<void> => {
   // prefix fails the same way it already does today — naturally, at runtime.
   resolved = {
     port: userConfig.port ?? 3000,
+    portExplicit: userConfig.port !== undefined,
     publicUrl: userConfig.publicUrl,
     mcp: {
       redirectUris: userConfig.mcp?.redirectUris ?? [],

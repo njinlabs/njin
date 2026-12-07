@@ -9,6 +9,8 @@ import { join } from "node:path";
 // in a separate file so --isolate gives it its own fresh module evaluation with
 // NODE_ENV="production" set before view.ts is first imported.
 mock.module("vite", () => ({
+  loadConfigFromFile: async () => undefined,
+  searchForWorkspaceRoot: (root: string) => root,
   createServer: async () => ({
     listen: async () => {},
     printUrls: () => {},

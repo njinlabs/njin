@@ -2,6 +2,7 @@ import pino from "pino";
 import pretty from "pino-pretty";
 import { makeModule } from "../core/module";
 import { getConfig } from "../core/runtime/config";
+import { oncePerProcess } from "../core/runtime/hot";
 
 // Grace period for custom (possibly async) streams to flush the fatal entry before exiting.
 const FATAL_EXIT_DELAY_MS = 100;
@@ -24,10 +25,15 @@ const logger = makeModule(() => {
       setTimeout(() => process.exit(1), FATAL_EXIT_DELAY_MS);
     };
 
-    process.on("uncaughtException", (err) => fatal(err, "Uncaught exception"));
-    process.on("unhandledRejection", (reason) =>
-      fatal(reason, "Unhandled promise rejection"),
-    );
+    // Once per process, not per module: a hot reload makes the module again, not the process.
+    oncePerProcess("crash-handlers", () => {
+      process.on("uncaughtException", (err) =>
+        fatal(err, "Uncaught exception"),
+      );
+      process.on("unhandledRejection", (reason) =>
+        fatal(reason, "Unhandled promise rejection"),
+      );
+    });
   };
 
   fn.init = () => {

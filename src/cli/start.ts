@@ -5,5 +5,15 @@ process.env.NODE_ENV = "production";
 const { boot } = await import("../core/runtime/boot");
 const { printBanner } = await import("../core/runtime/banner");
 
-await boot();
+const { PortInUseError } = await import("../core/runtime/port");
+
+try {
+  await boot();
+} catch (error) {
+  if (!(error instanceof PortInUseError)) throw error;
+  console.error(`
+${error.message}
+`);
+  process.exit(1);
+}
 printBanner({ mode: "production" });

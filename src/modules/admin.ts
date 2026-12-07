@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import Elysia from "elysia";
 import { adminManifest } from "../core/http/admin_dev";
+import { requestHostname } from "../core/http/dev_origin";
 import { resolveSafePath } from "../core/http/path_guard";
 import { makeModule } from "../core/module";
 import { getConfig } from "../core/runtime/config";
@@ -17,8 +18,12 @@ const admin = makeModule(() => {
   fn.init = () => {
     const controller = new Elysia()
       // The admin asks which plugins to load; open to anyone, it only names files.
-      .get("/api/admin/manifest", () =>
-        adminManifest(getConfig().adminPlugins, getConfig().rootDir),
+      .get("/api/admin/manifest", ({ request }) =>
+        adminManifest(
+          getConfig().adminPlugins,
+          getConfig().rootDir,
+          requestHostname(request),
+        ),
       )
       .get("/_admin", () => indexFile())
       .get("/_admin/*", async ({ params }) => {

@@ -1,8 +1,16 @@
+import { networkInterfaces } from "node:os";
 import Elysia from "elysia";
 import { makeModule } from "../core/module";
 import { getConfig } from "../core/runtime/config";
 import elysia from "./elysia";
 import view from "./view";
+
+const ownAddresses = () =>
+  new Set(
+    Object.values(networkInterfaces())
+      .flatMap((list) => list ?? [])
+      .map((entry) => entry.address),
+  );
 
 export function isAllowed(
   imageUrl: string,
@@ -24,9 +32,12 @@ export function isAllowed(
   // header, or allowing loopback unconditionally, would turn this into an SSRF
   // primitive (an attacker controls both the `url` query param and their own
   // request's `Host` header), so neither is honored here.
+  // The machine's own addresses count too: a page opened from a phone names the dev server by them.
   if (
     process.env.NODE_ENV !== "production" &&
-    (imageHostname === "localhost" || imageHostname === "127.0.0.1")
+    (imageHostname === "localhost" ||
+      imageHostname === "127.0.0.1" ||
+      ownAddresses().has(imageHostname))
   )
     return true;
 

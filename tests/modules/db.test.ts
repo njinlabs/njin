@@ -9,6 +9,8 @@ import realUserModel from "../../src/models/user";
 const calls: string[] = [];
 let synced: readonly TableDef[] = [];
 let closed = false;
+// What the config hands out; a test swaps it to look like another database.
+let configured: DbAdapter | undefined;
 
 const fakeAdapter = {
   name: "fake",
@@ -51,7 +53,7 @@ let extraModels: (() => Promise<{
 mock.module("../../src/core/runtime/config", () => ({
   ...realConfig,
   getConfig: () => ({
-    adapters: { db: fakeAdapter },
+    adapters: { db: configured ?? fakeAdapter },
     models: extraModels,
     vars: extraVars,
   }),
@@ -206,6 +208,50 @@ describe("db module", () => {
     } finally {
       process.once = originalOnce;
       process.exit = originalExit;
+    }
+  });
+});
+
+describe("db module — hot reload", () => {
+  const withDescribe = (describe: string) =>
+    ({
+      ...fakeAdapter,
+      describe: () => describe,
+      connect: async () => {
+        calls.push(`connect:${describe}`);
+      },
+      close: async () => {
+        calls.push(`close:${describe}`);
+      },
+    }) as unknown as DbAdapter;
+
+  it("keeps the connection of the same database across a reload, and swaps it for another", async () => {
+    process.env.NJIN_HOT = "1";
+    const { hot } = await import("../../src/core/runtime/hot");
+    hot.adapter = undefined;
+    hot.adapterKey = undefined;
+    calls.length = 0;
+    try {
+      configured = withDescribe("a.db");
+      await db.init();
+      const first = db();
+      expect(calls).toEqual(["connect:a.db"]);
+
+      // The code was reloaded: a new adapter object for the same database is not connected again.
+      configured = withDescribe("a.db");
+      await db.init();
+      expect(db()).toBe(first);
+      expect(calls).toEqual(["connect:a.db"]);
+
+      // Another database: the old connection is closed before the new one is opened.
+      configured = withDescribe("b.db");
+      await db.init();
+      expect(calls).toEqual(["connect:a.db", "close:a.db", "connect:b.db"]);
+    } finally {
+      delete process.env.NJIN_HOT;
+      configured = undefined;
+      hot.adapter = undefined;
+      hot.adapterKey = undefined;
     }
   });
 });

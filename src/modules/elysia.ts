@@ -5,6 +5,13 @@ import { HttpError } from "../core/http/http_error";
 import { UniqueConstraintError } from "../core/model";
 import { makeModule } from "../core/module";
 import { getConfig } from "../core/runtime/config";
+import { hot, isHot } from "../core/runtime/hot";
+import {
+  findFreePort,
+  isPortInUse,
+  PortInUseError,
+  setListeningPort,
+} from "../core/runtime/port";
 import { serveWorker } from "../core/runtime/worker";
 import logger from "./logger";
 
@@ -54,6 +61,48 @@ export const injectBracketQuery = ({
 
     query[root] = rootObj;
   }
+};
+
+// A taken port is never taken over silently. In development, when the project did not ask for a
+// port, the next free one is used (the banner prints it); otherwise this stops with the reason.
+const choosePort = async (): Promise<number> => {
+  const { port, portExplicit } = getConfig();
+  if (!(await isPortInUse(port))) return port;
+
+  if (process.env.NODE_ENV !== "production" && !portExplicit) {
+    const free = await findFreePort(port + 1);
+    if (free !== undefined) {
+      console.warn(`Port ${port} is in use, listening on ${free} instead.`);
+      return free;
+    }
+  }
+
+  throw new PortInUseError(
+    port,
+    portExplicit
+      ? " Set another `port` in config.ts, or stop what uses it."
+      : "",
+  );
+};
+
+// Under `njin dev` the socket outlives a reload: it is opened once and hands every request to the
+// app of the moment, which the new code replaces as soon as it is built. Until then the previous
+// app keeps answering, so a browser never meets a closed port, and a reload that fails to build
+// leaves the last working one in place.
+const serveHot = async (app: AnyElysia) => {
+  await app.modules;
+  app.compile();
+
+  hot.server ??= Bun.serve({
+    ...(app.config.serve as object),
+    port: await choosePort(),
+    fetch: (request) => hot.app!.fetch(request),
+  });
+
+  hot.app = app;
+  // What a handler reads as `server` (the client's address, for one).
+  app.server = hot.server;
+  setListeningPort(hot.server.port);
 };
 
 const elysia = makeModule(() => {
@@ -123,11 +172,14 @@ const elysia = makeModule(() => {
       // Worker mode (NJIN_WORKER=1, set by the generated `njin build:worker` entry) skips
       // the real socket entirely — requests arrive via postMessage() from a supervisor-owned
       // Worker thread instead (see src/core/runtime/worker.ts).
-      spin: () => {
+      spin: async () => {
         if (process.env.NJIN_WORKER === "1") {
           serveWorker(app);
+        } else if (isHot()) {
+          await serveHot(app);
         } else {
-          app.listen(getConfig().port);
+          app.listen(await choosePort());
+          setListeningPort(app.server?.port);
         }
       },
     };
