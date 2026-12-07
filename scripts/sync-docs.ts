@@ -12,7 +12,9 @@ const from = join(site, "src/views/docs-content");
 const to = resolve(import.meta.dir, "../docs");
 
 if (!existsSync(from)) {
-  console.error(`No docs found at ${from}. Usage: bun run docs:sync <path to the njin.run repo>`);
+  console.error(
+    `No docs found at ${from}. Usage: bun run docs:sync <path to the njin.run repo>`,
+  );
   process.exit(1);
 }
 
