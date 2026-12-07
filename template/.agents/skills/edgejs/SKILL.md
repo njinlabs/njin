@@ -77,7 +77,7 @@ Docs: https://edgejs.dev (pages as source: github.com/edge-js/edgejs.dev, `conte
 
 ## In every njin template
 
-`request` (`.path`, `.url`), `params`, `query`, `abort(404)`, `vite.asset('src/client/main.ts')`, `vite.static('logo.svg')`, `imgOptimize(url, { w: 800 })`, every model and vars group by prefix, every helper by name. `bunx njin docs edgejs-templates` has them with the `read()` options.
+`request` (`.path`, `.url`), `params`, `query`, `abort(404)`, `vite.asset('src/client/main.ts')`, `vite.static('logo.svg')`, `imgOptimize(url, { w: 800 })`, every model and vars group by prefix, every helper by name. `bunx njin docs website/template-globals` and `website/reading-data` have them with the `read()` options.
 
 Edge only produces HTML. It does not build inline `<style>` or `<script>`: styling is Tailwind classes, behaviour is `src/client/*.ts`.
 

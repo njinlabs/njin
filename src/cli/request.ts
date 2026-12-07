@@ -1,8 +1,6 @@
 process.env.NODE_ENV ??= "development";
 
-const { bootProjectApp, parseArgs, readSeedFile } = await import(
-  "./project_app"
-);
+const { bootOrExit, parseArgs, readSeedFile } = await import("./project_app");
 
 // `njin request <METHOD> </path> [--body '<json>'] [--query k=v] [--header k:v]
 //                [--as admin | --token njt:...] [--seed file.json] [--live]`
@@ -20,7 +18,7 @@ if (!method || !path?.startsWith("/")) {
 
 const live = args.has("live");
 const root = process.cwd();
-const { app, seed } = await bootProjectApp(root, live);
+const { app, seed } = await bootOrExit(root, live);
 
 try {
   const seeded = args.get("seed")

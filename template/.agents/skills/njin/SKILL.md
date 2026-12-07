@@ -8,7 +8,7 @@ description: How to build with njin (models, vars, pages, config) and the mistak
 ## Docs
 
 - One line per page: https://njin.run/llms.txt. Everything in one file: https://njin.run/llms-full.txt (fetch it and search it).
-- Offline, for the installed version: `bunx njin docs` (list), `bunx njin docs <topic>`.
+- Offline, for the installed version: `bunx njin docs` (list), `bunx njin docs <page>`, `bunx njin docs --search <words>`.
 
 njin is not Laravel, Strapi, Payload or Prisma. If the docs do not say it, it does not exist.
 
@@ -73,4 +73,4 @@ The REST API and the admin form come from the model; you write neither. Settings
 
 ## Verify
 
-`bun run check` (njin check and the tests). `bunx njin render /path --summary` for a page. `bunx njin request GET /api/x --as admin` for an API. For each endpoint cover: no login (401), no permission (403), invalid input (4xx naming the field), and the happy path. `bunx njin docs testing` has `createTestApp`. Report what you ran and what it showed; if something fails, say so.
+`bun run check` (njin check and the tests). `bunx njin render /path --summary` for a page. `bunx njin request GET /api/x --as admin` for an API. For each endpoint cover: no login (401), no permission (403), invalid input (4xx naming the field), and the happy path. `bunx njin docs operations/testing` has `createTestApp`. Report what you ran and what it showed; if something fails, say so.

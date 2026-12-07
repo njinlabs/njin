@@ -83,3 +83,15 @@ ${z.prettifyError(parsed.error)}`,
 
 export const readSeedFile = async (root: string, path: string) =>
   (await Bun.file(resolve(root, path)).json()) as SeedData;
+
+// For the commands that only make sense with a project that boots: say why it does not.
+export const bootOrExit = async (root: string, live: boolean) => {
+  try {
+    return await bootProjectApp(root, live);
+  } catch (error) {
+    console.error(
+      `✖ ${error instanceof Error ? error.message : String(error)}`,
+    );
+    process.exit(2);
+  }
+};

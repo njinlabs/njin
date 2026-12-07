@@ -17,7 +17,7 @@ The framework lives in `node_modules/@njinlabs/njin`. There is no framework sour
 
 1. **Plan.** `bunx njin inspect` to see what exists, `bun run check` to see whether it is clean, then read the docs for what you will use (map below). Ask the user about anything you would otherwise invent. Write the plan with, for each step, one check that can fail. Load the `njin-plan` skill.
 2. **Build.** `bunx njin make:<kind> <name>` writes a file and registers it in `config.ts`. Kinds: model, vars, helper, event, route, page, layout, component (`plugin:create <name>` for a plugin). Edit what it wrote.
-3. **Check.** `bun run check` (runs `njin check` and the tests). Then the checks from the plan: `bunx njin render <path> --summary`, `bunx njin request GET /api/x --as admin`. Fix what they name and run them again.
+3. **Check.** `bun run check` (runs `njin check` and the tests). Then the checks from the plan: `bunx njin render <path> --summary`, `bunx njin request GET /api/x --as admin`, and for anything visible `bunx njin browse <path>` against `bun run dev`. `browse` does not click: to open a menu or fill a form, use the browser tool you have (for example the Claude in Chrome extension or a Playwright server). Fix what they name and run them again.
 
 A task is done when `bun run check` passes, the pages you touched render the content you expect, and a test covers the behaviour. Say what you ran and what it showed. Do not call it done with a failure you left. A git pre-commit hook runs the same check: `git config core.hooksPath .githooks`.
 
@@ -26,29 +26,34 @@ A task is done when `bun run check` passes, the pages you touched render the con
 - `bun run dev` starts the site (hot reload). `bun run check` checks and tests. `bunx njin build` / `start` for production.
 - `bunx njin inspect` lists models and fields, vars, pages, routes. `bunx njin check` checks config, every registered file, models, templates, a boot, tsc and biome, and exits 1 with `file:line`.
 - `bunx njin render <path> --summary` shows a page as a browser gets it. `bunx njin request GET /api/x --as admin` calls the API. `bunx njin seed <model> --data '<json>'` adds records. Add `--seed rows.json` to `render` and `request` to try them with content.
-- `bunx njin docs [topic]` prints a guide for the installed version; `--path` prints the folder.
+- `bunx njin browse <path>` opens the running site (`bun run dev`) in the Chrome, Chromium, Edge or Brave on this machine (Bun.WebView) and reports script errors, failed requests, sideways scrolling and broken images; `--shot <dir>` saves screenshots.
+- `bunx njin docs [page]` prints a documentation page for the installed version (`--search <words>`, `--path`).
 
 ## What to read for what
 
-Guides for the installed version: `bunx njin docs <topic>`. Everything, current: https://njin.run/llms.txt (index) and https://njin.run/llms-full.txt. Do not guess njin APIs from other frameworks.
+Docs for the installed version: `bunx njin docs <page>` (`bunx njin docs` lists every page, `bunx njin docs --search <words>` searches them). The same pages, current: https://njin.run/llms.txt (index) and https://njin.run/llms-full.txt. Do not guess njin APIs from other frameworks.
 
 | You need | Read |
 | --- | --- |
-| A model, field types, relations, files, draft/publish, languages, hooks | `docs models` |
-| Site-wide settings | `docs vars` |
-| Pages, layouts, components, template globals, `read()` | `docs file-based-routing`, `docs edgejs-templates` |
-| A function usable in templates | `docs helpers` |
-| Run code when something happens (events, model hooks) | `docs events` |
-| A plugin (reusable models, routes, admin pages, permissions) | `docs plugins`, https://njin.run/docs/extending/plugins; scaffold with `bunx njin plugin:create <name>` |
-| Your own endpoint (webhook, form post) | `docs access-control` (guarding), https://njin.run/docs/extending/custom-routes; `bunx njin make:route` |
-| A tool for AI agents on the site's MCP server | https://njin.run/docs/extending/mcp-tools |
-| Who may do what (groups, grants, tokens) | `docs access-control` |
-| REST endpoints, filters, pagination, errors | `docs api-reference` |
-| Static files, optimized images | `docs static-assets`, `docs image-optimization` |
-| Cached pages | https://njin.run/docs/website/static-caching |
-| `config.ts` options, database, files, languages | `docs configuration` |
-| Tests | `docs testing` |
-| Tailwind, Alpine, Vite | `docs frontend` |
+| A model, field types, validation, relations, files | `docs models/defining-a-model`, `docs models/field-types`, `docs models/relations` |
+| Draft/publish, languages, hooks | `docs models/draft-and-publish`, `docs models/languages`, `docs models/hooks` |
+| Site-wide settings | `docs vars/defining-vars`, `docs vars/using-vars` |
+| Pages, layouts, components, template globals | `docs website/routing`, `docs website/layouts-and-pages`, `docs website/template-globals` |
+| Loading records in a template (`read()`, `show()`) | `docs website/reading-data` |
+| Edge syntax | `docs website/edge-syntax` |
+| A function usable in templates | `docs extending/helpers` |
+| Run code when something happens | `docs extending/events`, `docs models/hooks` |
+| A plugin (reusable models, routes, admin pages, permissions) | `docs extending/plugins`; scaffold with `bunx njin plugin:create <name>` |
+| Your own endpoint (webhook, form post) | `docs extending/custom-routes`, `docs access-control/your-own-code`; `bunx njin make:route` |
+| A tool for AI agents on the site's MCP server | `docs extending/mcp-tools` |
+| Who may do what (groups, grants, tokens) | `docs access-control/overview`, `docs access-control/grants` |
+| REST endpoints, filters, pagination, errors | `docs rest-api/model-endpoints`, `docs rest-api/filtering-and-pagination`, `docs rest-api/errors` |
+| Static files, optimized images | `docs website/static-assets`, `docs website/image-optimization` |
+| Cached pages | `docs website/static-caching` |
+| Tailwind, Alpine, Vite | `docs website/tailwind-and-alpine` |
+| `config.ts`, database, files, languages | `docs operations/configuration` |
+| Tests | `docs operations/testing` |
+| Every `njin` command | `docs operations/command-line` |
 
 ## Conventions
 

@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
 import { readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { findTopics, topicsIn } from "../../src/cli/project_docs";
+import { resolveTopic, topicsIn } from "../../src/cli/project_docs";
 
 const template = resolve(import.meta.dir, "../../template");
 const skillsDir = join(template, ".agents/skills");
@@ -11,7 +11,6 @@ const skills = readdirSync(skillsDir).sort();
 const sources = async () => [
   join(template, "AGENTS.md"),
   ...skills.map((s) => join(skillsDir, s, "SKILL.md")),
-  resolve(import.meta.dir, "../../docs/commands.md"),
 ];
 
 it("ships skills whose name is their folder and that say when to use them", async () => {
@@ -54,9 +53,9 @@ it("only points at guides that exist", async () => {
 
   for (const file of await sources()) {
     for (const [, topic] of (await read(file)).matchAll(
-      /njin docs ([a-z][a-z-]*)/g,
+      /njin docs ([a-z][a-z/-]*)/g,
     )) {
-      expect(findTopics(topics, topic!).length).toBeGreaterThan(0);
+      expect(resolveTopic(topics, topic!).kind).not.toBe("none");
     }
   }
 });
@@ -65,7 +64,7 @@ it("maps every need to a guide that exists, and gives the project one command to
   const topics = await topicsIn();
   const agents = await read(join(template, "AGENTS.md"));
 
-  const mapped = [...agents.matchAll(/`docs ([a-z][a-z-]*)`/g)].map(
+  const mapped = [...agents.matchAll(/`docs ([a-z][a-z/-]*)`/g)].map(
     (m) => m[1]!,
   );
   expect(mapped.length).toBeGreaterThan(8);

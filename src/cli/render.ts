@@ -1,9 +1,7 @@
 // See index.ts for why NODE_ENV is set before anything else is imported.
 process.env.NODE_ENV ??= "development";
 
-const { bootProjectApp, parseArgs, readSeedFile } = await import(
-  "./project_app"
-);
+const { bootOrExit, parseArgs, readSeedFile } = await import("./project_app");
 const { summarizeHtml } = await import("./project_html");
 
 // `njin render <path> [--seed file.json] [--live] [--html|--summary|--json]`
@@ -18,7 +16,7 @@ if (!path?.startsWith("/")) {
 }
 
 const root = process.cwd();
-const { app, seed } = await bootProjectApp(root, args.has("live"));
+const { app, seed } = await bootOrExit(root, args.has("live"));
 
 try {
   const seeded = args.get("seed")

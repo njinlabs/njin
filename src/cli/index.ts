@@ -37,6 +37,9 @@ switch (command) {
   case "docs":
     await import("./docs");
     break;
+  case "browse":
+    await import("./browse");
+    break;
   case "seed":
     await import("./seed");
     break;
@@ -50,7 +53,7 @@ switch (command) {
     await import("./check");
     break;
   default:
-    console.log(`Usage: njin <create|plugin:create|dev|build|build:worker|start|check|inspect|render|request|seed|docs|update>
+    console.log(`Usage: njin <create|plugin:create|dev|build|build:worker|start|check|inspect|render|request|browse|seed|docs|update>
 
   create <dir>  Scaffold a new project (defaults to current directory)
                 (--plugin scaffolds a package to publish a plugin from instead)
@@ -68,6 +71,9 @@ switch (command) {
                 --summary, --json, --live to use the project's database)
   request <METHOD> <path>
                 Call the API in-process (--body, --query k=v, --as admin, --token, --seed, --live)
+  browse </path>...
+                Open the running site in the Chrome, Chromium, Edge or Brave on this machine (Bun.WebView) and report script errors,
+                failed requests, sideways scrolling, broken images (--width 390,1280, --shot <dir>, --json)
   seed <model> --data '<json>' | --file rows.json
                 Create records in the project's own database, through the model
   docs [topic]  The reference for building a project, for this version (no topic: the list)
