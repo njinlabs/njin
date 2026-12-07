@@ -3,7 +3,7 @@ import Elysia, { status } from "elysia";
 import moment from "moment";
 import z from "zod";
 import { resolveSafePath } from "../core/http/path_guard";
-import { type CreateOptions, type makeModel, OWNER_FIELD } from "../core/model";
+import { type CreateOptions, OWNER_FIELD } from "../core/model";
 import { makeModule } from "../core/module";
 import { getConfig } from "../core/runtime/config";
 import auth from "./auth";
@@ -53,20 +53,27 @@ const extensionsOf = (name: string) => name.toLowerCase().split(".").slice(1);
 const hasActiveExt = (name: string) =>
   extensionsOf(name).some((ext) => ACTIVE_CONTENT_EXT.has(ext));
 
+// Loaded on its own (not only by init) because a model that declares a file() field reads it while
+// it is being defined: `njin check` imports the project's models without booting the app.
+let fileModel: typeof import("../models/file")["default"] | undefined;
+export const loadFileModel = async () =>
+  (fileModel ??= (await import("../models/file")).default);
+
 const file = makeModule(() => {
-  let model: ReturnType<typeof makeModel>;
   // Set in init() once the file model is loaded — shared by the REST routes below and any
   // other caller (e.g. the MCP upload flow) so every path goes through the same adapter.
   let upload: (file: File, options?: CreateOptions) => Promise<unknown>;
   let remove: (id: string) => Promise<unknown>;
 
-  const fn = () => ({ model, upload, remove });
+  const fn = () => ({
+    model: fileModel as NonNullable<typeof fileModel>,
+    upload,
+    remove,
+  });
 
   fn.init = async () => {
-    const { default: baseModel } = await import("../models/file");
-    // Before anything below imports the project models (getGuard does): a model that declares a
-    // file() field reads this module's model while it is being defined.
-    model = baseModel;
+    // Before anything below imports the project models (getGuard does).
+    const baseModel = await loadFileModel();
 
     type FileUploadCurrent = Awaited<ReturnType<typeof baseModel.create>>;
 

@@ -1,6 +1,11 @@
 #!/usr/bin/env bun
 const [command] = process.argv.slice(2);
 
+if (command?.startsWith("make:")) {
+  await import("./make");
+  process.exit(0);
+}
+
 switch (command) {
   case "create":
     // `njin create --plugin <dir>` scaffolds a package for a plugin, not a project.
@@ -26,8 +31,26 @@ switch (command) {
   case "update":
     await import("./update");
     break;
+  case "inspect":
+    await import("./inspect");
+    break;
+  case "docs":
+    await import("./docs");
+    break;
+  case "seed":
+    await import("./seed");
+    break;
+  case "render":
+    await import("./render");
+    break;
+  case "request":
+    await import("./request");
+    break;
+  case "check":
+    await import("./check");
+    break;
   default:
-    console.log(`Usage: njin <create|plugin:create|dev|build|build:worker|start|update>
+    console.log(`Usage: njin <create|plugin:create|dev|build|build:worker|start|check|inspect|render|request|seed|docs|update>
 
   create <dir>  Scaffold a new project (defaults to current directory)
                 (--plugin scaffolds a package to publish a plugin from instead)
@@ -37,6 +60,20 @@ switch (command) {
   build         Build for production -> ./out (public/, _admin/, views/, server)
   build:worker  Build a headless worker for production -> ./out (public/, _admin/, views/, worker.js)
   start         Run from source in production mode (no compile)
+  check         Check the project without a request: config, models, templates, tsc, biome
+                (--json for machines, --no-tsc, --no-lint). Exit code 1 on any problem
+  inspect       List what the project holds: models and fields, vars, pages, routes
+                (--json for machines)
+  render <path> Render one page as a browser would get it, no port (--seed file.json,
+                --summary, --json, --live to use the project's database)
+  request <METHOD> <path>
+                Call the API in-process (--body, --query k=v, --as admin, --token, --seed, --live)
+  seed <model> --data '<json>' | --file rows.json
+                Create records in the project's own database, through the model
+  docs [topic]  The reference for building a project, for this version (no topic: the list)
+  make:<kind> <name>
+                Write a file and register it in config.ts. Kinds: model, vars, helper, event,
+                route, page, layout, component (models: --draftable, --i18n)
   update        Update @njinlabs/njin and the admin panel (_admin/) to their latest versions
                 (--beta, or --tag <name>, follows a prerelease channel instead;
                  --admin updates only the admin panel)`);

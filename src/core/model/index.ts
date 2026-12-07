@@ -223,6 +223,10 @@ export const registerSchema = (prefix: string, schema: z.ZodObject) => {
   schemaRegistry.set(prefix, schema);
 };
 
+// The schema a model was defined with, before an i18n model wraps its localized fields in a map
+// per language: what the fields really are. Read by `njin inspect`.
+export const definedSchema = (prefix: string) => schemaRegistry.get(prefix);
+
 // The fields of an i18n model that live in its translation table. A relation from another model
 // reaches the shared table only, so searching or projecting through it cannot see these.
 const localizedFieldRegistry = new Map<string, ReadonlySet<string>>();
