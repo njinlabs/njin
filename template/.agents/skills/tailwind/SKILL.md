@@ -1,11 +1,13 @@
 ---
 name: tailwind
-description: Tailwind CSS v4 in this project: the v4 syntax that differs from v3, theme tokens in app.css, how to keep classes maintainable, typography for richtext, dark mode. Use whenever you write or change styling.
+description: Technical best practices for Tailwind CSS v4 in this project: v4 syntax that differs from v3, configuring in CSS, how Tailwind finds classes, reuse through components, variants, extending, tooling. Use whenever you write or change styling code. It says nothing about how a design should look.
 ---
 
-# Tailwind v4
+# Tailwind v4: the technical side
 
-Docs: https://tailwindcss.com/docs. The project loads Tailwind through `@tailwindcss/vite` and `src/client/app.css`:
+Docs: https://tailwindcss.com/docs. How things should look (spacing, colors, type, layout) is the designer's decision; follow the design you are given. This skill is about writing the code correctly.
+
+The project loads Tailwind through `@tailwindcss/vite` and `src/client/app.css`:
 
 ```css
 @import "tailwindcss";
@@ -18,58 +20,88 @@ There is no `tailwind.config.js`. Configuration is CSS.
 
 | v3 (wrong here) | v4 |
 | --- | --- |
-| `@tailwind base; @tailwind components;` | `@import "tailwindcss";` |
-| `tailwind.config.js` `theme.extend` | `@theme { ... }` in `app.css` |
+| `@tailwind base; @tailwind components; @tailwind utilities;` | `@import "tailwindcss";` |
+| `tailwind.config.js`, `theme.extend` | `@theme { ... }` in `app.css` |
 | `shadow-sm` / `shadow` | `shadow-xs` / `shadow-sm` |
 | `rounded-sm` / `rounded` | `rounded-xs` / `rounded-sm` |
-| `blur-sm` / `blur` | `blur-xs` / `blur-sm` |
-| `outline-none` (to hide the focus ring) | `outline-hidden` |
-| `ring` (3px blue) | `ring-3` and give a color: `ring-3 ring-brand-500` |
+| `blur-sm` / `blur` (same for `backdrop-blur`, `drop-shadow`) | `blur-xs` / `blur-sm` |
+| `outline-none` to hide the outline | `outline-hidden` (`outline-none` now really removes it) |
+| `ring` (3px, blue) | `ring-3`, and set a color: `ring-3 ring-blue-500` |
 | `bg-gradient-to-r` | `bg-linear-to-r` |
-| `bg-opacity-50`, `text-opacity-*` | `bg-black/50`, `text-white/70` |
-| `flex-shrink-0` / `flex-grow` | `shrink-0` / `grow` |
-| `border` is gray-200 | `border` is currentColor: write `border border-slate-200` |
+| `bg-opacity-50`, `text-opacity-*`, `border-opacity-*` | `bg-black/50`, `text-white/70` |
+| `flex-shrink-0`, `flex-grow` | `shrink-0`, `grow` |
+| `overflow-ellipsis` | `text-ellipsis` |
+| `border` / `divide-*` default to gray-200 | default to `currentColor`: always give a color, `border border-gray-200` |
 | `!font-bold` | `font-bold!` |
-| buttons show a pointer | buttons keep the default cursor: add `cursor-pointer` |
-| `@layer components { .btn { @apply ... } }` for everything | an Edge component (below) |
+| buttons have `cursor: pointer` | buttons keep the browser default: add `cursor-pointer` yourself |
+| `space-x-*` on children with margins you override | prefer `gap-*` on flex and grid |
 
-## Theme tokens: decide them once
+## How Tailwind finds classes
+
+Tailwind reads your source files as plain text and generates the classes it finds written out in full.
+
+- **Never build a class name from pieces.** `bg-${color}-500`, `'text-' + size` and `col-span-${n}` are never generated. Write whole strings and choose between them:
+  ```edge
+  @let(variants = {
+    primary: 'bg-blue-600 text-white hover:bg-blue-700',
+    ghost: 'bg-transparent text-blue-600 hover:bg-blue-50',
+  })
+  <button class="rounded-md px-4 py-2 {{ variants[variant] }}">...</button>
+  ```
+  In `.ts` files, the same: an object of complete class strings.
+- **Where it looks.** Tailwind scans every file in the project as text, except files in `.gitignore`, `node_modules`, binaries, CSS and lock files (the template also lists `src/views/**/*.edge` with `@source`). To scan something it skips (a library in `node_modules` built with Tailwind, a gitignored folder), add `@source "../path"`; to skip a folder, `@source not "../path"`. Paths are relative to `app.css`.
+- **A class that only exists in data** (stored in the database, or built at runtime) is not in any source file: force it with `@source inline("{hover:,}bg-red-{100,500,900}")`.
+- If a class does nothing: is it written in full, and is the file under a scanned path? That is nearly always the cause.
+
+## Configure in CSS
 
 ```css
-@import "tailwindcss";
-@source "../views/**/*.edge";
-
 @theme {
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  --color-brand-50: oklch(0.97 0.02 250);
-  --color-brand-500: oklch(0.62 0.19 255);
-  --color-brand-600: oklch(0.55 0.2 255);
-  --color-brand-700: oklch(0.48 0.18 255);
-  --radius-card: 0.75rem;
+  --color-brand-500: oklch(0.62 0.19 255);   /* bg-brand-500, text-brand-500, ... */
+  --font-display: "Fraunces Variable", serif; /* font-display */
+  --breakpoint-3xl: 120rem;                   /* 3xl: variant */
+  --spacing: 0.25rem;                         /* the base unit behind p-4, gap-6, ... */
+  --animate-fade-in: fade-in 0.3s ease-out;
+  @keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
 }
 ```
 
-`--color-brand-600` gives `bg-brand-600`, `text-brand-600`, `border-brand-600`. `--font-sans` sets the default font. Use the tokens, not one-off hex values (`bg-[#3b82f6]`). Pick one brand color, one neutral scale (`slate`, `zinc` or `stone`), one radius, one or two fonts, and keep to them.
+- The variable's namespace decides what it generates: `--color-*`, `--font-*`, `--text-*`, `--radius-*`, `--shadow-*`, `--breakpoint-*`, `--ease-*`, `--animate-*`.
+- Replace a whole default namespace by resetting it: `--color-*: initial;` before your own values.
+- When a theme variable points at another variable, use `@theme inline { --font-sans: var(--font-inter); }`, so the utility uses the value instead of a reference that may not resolve.
+- Use a theme value through its utility, or `var(--color-brand-500)` in your own CSS. Do not repeat the raw value (`bg-[#3b82f6]`) when a token exists.
+- Fonts from npm: `bun add @fontsource-variable/inter`, `@import "@fontsource-variable/inter";` in `app.css`, `--font-sans: "Inter Variable", sans-serif;` in `@theme`.
 
-## Writing classes
+## Reuse: components, not CSS classes
 
-- **Mobile first.** Unprefixed classes are for the smallest screen; `sm:` `md:` `lg:` `xl:` add on top. `grid gap-6 sm:grid-cols-2 lg:grid-cols-3`.
-- **Full class names only.** Tailwind finds classes by scanning text. `bg-${color}-500` is never generated. Write whole strings and choose between them:
-  `{{ variant === 'primary' ? 'bg-brand-600 text-white hover:bg-brand-700' : 'bg-slate-100 text-slate-900 hover:bg-slate-200' }}`
-- **Repetition becomes an Edge component, not CSS.** A button, card, section heading or badge used in more than one place is `src/views/components/button.edge` (see the `edgejs` skill). Do not build a stylesheet of `.btn` and `.card` with `@apply`.
-- **`@apply` and `@layer`** only for HTML you do not control: richtext output, third-party widgets.
-- **Richtext (`{{{ post.body }}}`)** has no classes, so style it with typography: `bun add @tailwindcss/typography`, add `@plugin "@tailwindcss/typography";` to `app.css`, and wrap the output in `<div class="prose prose-slate max-w-none">`.
-- **State variants:** `hover:` `focus-visible:` `active:` `disabled:` `aria-expanded:` `data-[state=open]:` `group-hover:` `peer-checked:` `md:hover:`. Style the focus state of every interactive element.
-- **Spacing:** `gap-*` for flex and grid, `space-y-*` for stacked blocks; avoid margins on children. Use `size-10` for equal width and height.
-- **Arbitrary values** (`w-[37px]`) are a sign a token is missing; use them rarely.
-- **Class order:** layout, box (size, padding, border), typography, color, effects, state, responsive. Keep one order everywhere.
-- **Dark mode:** `dark:` follows the OS by default. For a toggle that adds `class="dark"` to `<html>`: `@custom-variant dark (&:where(.dark, .dark *));` in `app.css`. Add it only if asked.
-- **Animation:** `transition duration-200`; wrap motion in `motion-safe:` or add `motion-reduce:transition-none`.
+- Markup that repeats (a button, a card, a badge) becomes an Edge component in `src/views/components/` that holds the classes once (see the `edgejs` skill, `$props.merge({ class: [...] })` lets the caller add classes). That is the Tailwind-recommended way to avoid repetition.
+- Do not recreate Bootstrap with `.btn { @apply ... }`. `@apply` and `@layer` are for HTML you do not control (richtext output, a third-party widget), and for base rules like `[x-cloak]`.
+- Richtext (`{{{ post.body }}}`) has no classes: `bun add @tailwindcss/typography`, `@plugin "@tailwindcss/typography";` in `app.css`, and wrap it in `<div class="prose">`.
+- A repeated chain of the same variants is a custom variant: `@custom-variant theme-dark (&:where([data-theme="dark"] *));`. A repeated custom rule is `@utility tab-4 { tab-size: 4; }` (then it works with `hover:` and `lg:`).
 
-## Extending
+## Variants: use the one that fits
 
-`@utility`, `@custom-variant`, `@plugin` and `@source` are the v4 directives. To add a utility: `@utility container-prose { max-width: 65ch; margin-inline: auto; }`. More packages: `bun add`, then import in `app.css` (CSS) or `main.ts` (JS).
+- State: `hover:` `focus:` `focus-visible:` `active:` `disabled:` `checked:` `required:` `invalid:`; stack them: `md:hover:`, `dark:focus:`.
+- From attributes, so Alpine and ARIA drive styling without extra classes: `aria-expanded:`, `aria-selected:`, `data-[open]:`, `data-[state=active]:`.
+- From relatives: `group` + `group-hover:` / `group-focus-within:`, `peer` + `peer-checked:` / `peer-invalid:`, `has-[:checked]:`, `in-*:` (like `group` without the marker), `not-*:`. Name them to nest: `group/card` and `group-hover/card:`.
+- Container queries are built in: `@container` on the parent, `@sm:` `@md:` `@lg:` on children, for components that live in columns of different widths.
+- Responsive is mobile-first: no prefix is the base, `sm:` `md:` `lg:` add on top (min-width). Do not write desktop first and override down.
+- Arbitrary values `w-[37px]`, `grid-cols-[1fr_2fr]`, `[&>p]:mb-2` are fine when no token fits. If you write the same one repeatedly, make it a token or a `@utility`.
+- Use `dark:` only when asked for dark mode. It follows the OS by default; for a toggle on `<html class="dark">`: `@custom-variant dark (&:where(.dark, .dark *));`.
+
+## Do not fight the framework
+
+- No inline `style="..."` for things a utility does. Inline style only for a value that is truly dynamic (a width from data), set through a CSS variable: `style="--w: {{ item.percent }}%"` with `w-(--w)`.
+- `!important` (`p-4!`) only to beat third-party CSS.
+- Do not add a second CSS framework or a global reset; Tailwind's preflight is already loaded.
+- `size-*` for equal width and height, `inset-*` for top/right/bottom/left, `min-h-dvh` for full-height sections on mobile, `aspect-*` for ratios, `truncate` and `line-clamp-*` for clipping, `sr-only` for visually hidden text.
+- Motion: `transition-*` with `duration-*`; add `motion-reduce:` variants for animation that could bother someone.
+
+## Tooling
+
+- The editor extension "Tailwind CSS IntelliSense" reads `app.css`; for Edge files add `"tailwindCSS.includeLanguages": { "edge": "html" }`.
+- More packages: `bun add`, then import CSS in `app.css` (`@import "pkg/file.css";` or `@plugin "pkg";`) and JavaScript in `src/client/main.ts`.
 
 ## Check
 
-`bunx njin dev` and look at the page at a phone width and a desktop width. Tailwind only emits classes it finds in `.edge` and `.ts` files under the `@source` paths; if a class does nothing, check it is written out in full and the file is in a scanned folder.
+`bunx njin dev`, then look at the page. Compile errors in `app.css` show in the Vite output. `bunx njin check` does not parse CSS.

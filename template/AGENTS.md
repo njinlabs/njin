@@ -38,5 +38,4 @@ Load the one that fits the task from `.agents/skills/`:
 - `njin`: how to build with njin (models, vars, pages, config), where the docs are, and how to verify.
 - `edgejs`: how to write `.edge` templates correctly (Edge is not Blade, Twig or Handlebars).
 - `alpine`: behaviour with Alpine.js and Vite: JavaScript in `src/client/*.ts`, npm packages with `bun add`.
-- `tailwind`: Tailwind v4 in this project: what changed from v3, theme tokens, components instead of `@apply`.
-- `ui-design`: page structure, spacing, type, color, buttons, images, responsive and accessibility basics.
+- `tailwind`: Tailwind v4 technically: what changed from v3, how classes are found, `@theme`, components instead of `@apply`, variants, tooling. Not how a design should look.

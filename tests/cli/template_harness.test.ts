@@ -15,7 +15,7 @@ const sources = async () => [
 ];
 
 it("ships skills whose name is their folder and that say when to use them", async () => {
-  expect(skills).toEqual(["alpine", "edgejs", "njin", "tailwind", "ui-design"]);
+  expect(skills).toEqual(["alpine", "edgejs", "njin", "tailwind"]);
 
   for (const skill of skills) {
     const text = await read(join(skillsDir, skill, "SKILL.md"));
