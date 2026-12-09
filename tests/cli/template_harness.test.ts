@@ -24,8 +24,11 @@ it("ships skills whose name is their folder and that say when to use them", asyn
   }
 });
 
-it("is one entry for every agent: AGENTS.md, with CLAUDE.md pointing at it", async () => {
-  expect((await read(join(template, "CLAUDE.md"))).trim()).toBe("@AGENTS.md");
+it("is one entry for every agent: AGENTS.md, with CLAUDE.md the same text", async () => {
+  // Claude Code reads CLAUDE.md, other agents AGENTS.md; both carry the guide itself.
+  expect(await read(join(template, "CLAUDE.md"))).toBe(
+    await read(join(template, "AGENTS.md")),
+  );
 
   const agents = await read(join(template, "AGENTS.md"));
   for (const skill of skills) expect(agents).toContain(`\`${skill}\``);

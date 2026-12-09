@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { installLatestAdmin } from "./admin_install";
 
@@ -71,6 +71,13 @@ if (tarExitCode !== 0) {
       `  Make sure "tar" is installed and available on your PATH.`,
   );
   process.exit(tarExitCode);
+}
+
+// Claude Code only discovers skills in .claude/skills; other agents read .agents/skills. The
+// template ships one copy, so a project gets both.
+const agentSkills = join(targetDir, ".agents/skills");
+if (existsSync(agentSkills)) {
+  cpSync(agentSkills, join(targetDir, ".claude/skills"), { recursive: true });
 }
 
 const pkgPath = join(targetDir, "package.json");

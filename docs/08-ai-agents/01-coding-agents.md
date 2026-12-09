@@ -9,7 +9,7 @@ njin is designed so that a coding agent such as Claude Code, Codex or Cursor can
 
 ## AGENTS.md
 
-`AGENTS.md` is the one entry point, and the same file for every agent. It says what the project is, where an agent may work, which commands to run, how to work (plan, build, check), and which guide to read for which need. `CLAUDE.md` contains only `@AGENTS.md`, so Claude Code reads the same text.
+`AGENTS.md` is the one entry point, and the same file for every agent. It says what the project is, where an agent may work, which commands to run, how to work (plan, build, check), and which guide to read for which need. `CLAUDE.md` is a copy of it, because Claude Code reads that name; if you edit one, edit the other.
 
 The framework itself lives in `node_modules/@njinlabs/njin`. There is no framework source in the project to read or change, and `AGENTS.md` says so. That is why the agent is told to work only in your project's own folders:
 
@@ -23,7 +23,7 @@ Because the boundary is clear, a change stays small and easy to review.
 
 ## Skills
 
-The skills are in `.agents/skills/`. An agent loads one when the task needs it:
+The skills are in `.agents/skills/`, and `njin create` copies them to `.claude/skills/`, where Claude Code looks for them. An agent loads one when the task needs it:
 
 | Skill | What it covers |
 | --- | --- |

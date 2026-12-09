@@ -49,7 +49,7 @@ bunx njin update --tag next
 
 1. **Restart the server.** njin reads its configuration at startup.
 2. **Run your tests.** `bun run test` checks that your models, hooks and pages still work with the new version. See [Testing](/docs/operations/testing).
-3. **Compare the agent guides.** `bunx njin update` does not change `AGENTS.md`, `CLAUDE.md` or `.agents/`, which are copied into your project when it is created. If you build with an AI agent, compare them with the template of the new version, in the `template/` folder of the [njin repository](https://github.com/njinlabs/njin) at that version's tag, and bring over what changed. See [Building with a coding agent](/docs/ai-agents/coding-agents#keeping-the-guides-current).
+3. **Compare the agent guides.** `bunx njin update` does not change `AGENTS.md`, `CLAUDE.md`, `.agents/` or `.claude/skills/`, which are copied into your project when it is created. If you build with an AI agent, compare them with the template of the new version, in the `template/` folder of the [njin repository](https://github.com/njinlabs/njin) at that version's tag, and bring over what changed. See [Building with a coding agent](/docs/ai-agents/coding-agents#keeping-the-guides-current).
 4. **Rebuild before you deploy.** For a production build, run `bunx njin build` again. See [Building and deploying](/docs/operations/deploying).
 
 ## Checking your version
