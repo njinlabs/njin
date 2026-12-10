@@ -12,6 +12,7 @@ import {
 import { devOrigin, enterRequest } from "../core/http/dev_origin";
 import { escapeHtml } from "../core/http/html_page";
 import { HttpError } from "../core/http/http_error";
+import { resolveSafePath } from "../core/http/path_guard";
 import {
   cacheKey,
   getOrRenderStatic,
@@ -31,6 +32,22 @@ const isDev = process.env.NODE_ENV !== "production";
 // isn't populated yet at that point. Every call site below only runs from inside fn.init()
 // or a request handler, both well after loadConfig() has resolved.
 const publicDir = () => join(getConfig().rootDir, "public");
+
+// A file in public/ asked for by its URL path, or null when there is none.
+const publicFile = async (path: string) => {
+  let name: string;
+  try {
+    name = decodeURIComponent(path);
+  } catch {
+    return null;
+  }
+  // Decoding can turn %2f into a separator, so the result is checked to still be inside public/.
+  const safe = resolveSafePath(publicDir(), name);
+  // The filesystem throws on a NUL byte rather than finding nothing.
+  if (!safe || name.includes("\0")) return null;
+  const file = Bun.file(safe);
+  return (await file.exists()) ? file : null;
+};
 
 type ViteManifestChunk = {
   file: string;
@@ -384,9 +401,18 @@ const view = makeModule(() => {
     }
 
     for (const { route, template } of pages) {
+      // A param matches a file's name too (/:slug takes /favicon.svg), and the router ranks it
+      // above the catch-all that serves public/, so a dynamic page has to look for the file first.
+      const dynamic = route.includes(":");
+
       controller.get(
         route,
         async ({ params, query, path, request, server }) => {
+          if (!isDev && dynamic) {
+            const file = await publicFile(path);
+            if (file) return file;
+          }
+
           try {
             // Static routes render on their first hit and are then served from the cache until
             // purged or revalidated (see core/http/static_cache.ts). Dev always renders live.
@@ -472,8 +498,8 @@ const view = makeModule(() => {
     // Catch-all — must be registered last so specific routes take priority
     controller.get("/*", async ({ path, request }) => {
       if (!isDev) {
-        const staticFile = Bun.file(join(publicDir(), path));
-        if (await staticFile.exists()) return staticFile;
+        const file = await publicFile(path);
+        if (file) return file;
       }
 
       return htmlResponse(

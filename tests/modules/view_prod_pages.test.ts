@@ -16,12 +16,24 @@ const dir = mkdtempSync(join(tmpdir(), "njin-view-prodpages-"));
 const views = join(dir, "src", "views");
 mkdirSync(join(views, "pages"), { recursive: true });
 mkdirSync(join(views, "errors"), { recursive: true });
+mkdirSync(join(views, "pages", "blog"), { recursive: true });
+mkdirSync(join(dir, "public", "blog"), { recursive: true });
 mkdirSync(join(dir, "public", "assets"), { recursive: true });
 writeFileSync(join(views, "pages", "ok.edge"), "<h1>ok</h1>");
 writeFileSync(join(views, "pages", "boom.edge"), "{{ missing.deep.value }}");
 writeFileSync(join(views, "errors", "500.edge"), "<h1>Custom 500</h1>");
 writeFileSync(join(dir, "public", "robots.txt"), "User-agent: *");
 writeFileSync(join(dir, "public", "assets", "app.js"), "console.log(1)");
+
+writeFileSync(join(views, "pages", "[slug].edge"), "page {{ params.slug }}");
+writeFileSync(
+  join(views, "pages", "blog", "[slug].edge"),
+  "post {{ params.slug }}",
+);
+writeFileSync(join(dir, "public", "blog", "cover.txt"), "cover");
+
+writeFileSync(join(dir, "public", "foto saya.txt"), "foto");
+writeFileSync(join(dir, "secret.txt"), "secret");
 
 const errorLog: unknown[] = [];
 
@@ -93,8 +105,36 @@ describe("production page routes", () => {
     const robots = await app.handle(new Request("http://localhost/robots.txt"));
     expect(await robots.text()).toBe("User-agent: *");
 
-    const nope = await app.handle(new Request("http://localhost/nope"));
+    const nope = await app.handle(new Request("http://localhost/no/such"));
     expect(nope.status).toBe(404);
     expect(nope.headers.get("x-content-type-options")).toBe("nosniff");
+  });
+
+  it("serves a public file rather than the dynamic page that matches its path", async () => {
+    const get = async (path: string) =>
+      (await app.handle(new Request(`http://localhost${path}`))).text();
+
+    expect(await get("/robots.txt")).toBe("User-agent: *");
+    expect(await get("/blog/cover.txt")).toBe("cover");
+    expect(await get("/hello")).toBe("page hello");
+    expect(await get("/blog/hello")).toBe("post hello");
+  });
+
+  it("finds a public file whose name is percent-encoded in the URL", async () => {
+    const res = await app.handle(
+      new Request("http://localhost/foto%20saya.txt"),
+    );
+    expect(await res.text()).toBe("foto");
+  });
+
+  it("never reads outside public/, and takes a broken encoding as no file", async () => {
+    for (const path of ["/..%2fsecret.txt", "/%2e%2e%5csecret.txt"]) {
+      const res = await app.handle(new Request(`http://localhost${path}`));
+      expect(await res.text()).not.toBe("secret");
+    }
+    for (const path of ["/no/%E0%A4%A", "/no/a%00b"]) {
+      const res = await app.handle(new Request(`http://localhost${path}`));
+      expect([path, res.status]).toEqual([path, 404]);
+    }
   });
 });

@@ -22,6 +22,8 @@ Vite treats `static/` as its public directory:
 - In development, Vite serves the files at their original URL.
 - When you run `njin build`, Vite copies them to `public/`, and njin serves them from there.
 
+A file wins over a [dynamic page](/docs/website/routing) that would match the same URL: with `pages/[slug].edge`, `/favicon.svg` is still the file.
+
 ## vite.static()
 
 Reference a static file with `vite.static()` instead of writing its URL yourself:
