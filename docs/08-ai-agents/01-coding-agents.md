@@ -77,6 +77,12 @@ An agent that has read the guides knows how to turn each of these into a model, 
 
 ## Keeping the guides current
 
-`AGENTS.md`, `CLAUDE.md` and `.agents/` are copied into your project from the project template when you create it. `bunx njin update` updates the framework and the admin panel, but it does not change these files. After an update, compare them with the template of the new version, which lives in the `template/` folder of the [njin repository](https://github.com/njinlabs/njin) at the matching tag, and copy over what changed. The docs the agent reads through `bunx njin docs` always match the installed version.
+`AGENTS.md`, `CLAUDE.md` and the skills are copied into your project from the project template when you create it, and `bunx njin update` brings them up to the new version:
+
+- In `AGENTS.md` and `CLAUDE.md`, only the block between `<!-- njin:start -->` and `<!-- njin:end -->` is rewritten. Keep your own notes outside it.
+- A guide without those markers is replaced only if you never edited it. Otherwise it is left alone, and the command tells you. Put the two markers, each on its own line, around what updates may replace.
+- njin's own skills (`njin`, `njin-plan`, `edgejs`, `tailwind`) are overwritten in `.agents/skills/` and `.claude/skills/`. Skills you add are not touched; do not edit njin's.
+
+The docs the agent reads through `bunx njin docs` always match the installed version.
 
 You can also edit the files. Add your own conventions, such as your naming rules or the languages of the site, and every agent that works on the project will follow them.

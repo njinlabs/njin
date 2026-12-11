@@ -30,6 +30,9 @@
   "files": [
     "src",
     "docs",
+    "template/AGENTS.md",
+    "template/CLAUDE.md",
+    "template/.agents",
     "LICENSE"
   ],
   "scripts": {

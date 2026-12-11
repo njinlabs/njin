@@ -1,3 +1,4 @@
+<!-- njin:start (njin update rewrites this block; keep your own notes outside it) -->
 # njin project
 
 This is an [njin](https://njin.run) project: one Zod model gives a REST API, an admin form, an MCP server for agents and server-rendered pages. Stack: Bun, Elysia, EdgeJS, Vite, Tailwind CSS v4, Alpine.js.
@@ -75,3 +76,4 @@ Load the one that fits from `.agents/skills/`:
 - `njin`: how to build with njin (the model, register, page loop; decisions before data exists; mistakes that recur).
 - `edgejs`: `.edge` templates. Edge is not Blade, Twig or Handlebars.
 - `tailwind`: Tailwind v4, technically: what changed from v3, how classes are found, `@theme`, components instead of `@apply`. Not how a design should look.
+<!-- njin:end -->

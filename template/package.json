@@ -17,6 +17,7 @@
   },
   "devDependencies": {
     "@types/alpinejs": "^3.13.11",
+    "@types/bun": "latest",
     "typescript": "^5"
   }
 }

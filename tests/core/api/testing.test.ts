@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from "bun:test";
-import { makeTestApp } from "../../../src/core/api/testing";
+import { createTestApp, makeTestApp } from "../../../src/core/api/testing";
 
 const app = await makeTestApp({
   models: [() => import("../../fixtures/testing_post")],
@@ -9,6 +9,10 @@ const { default: post } = await import("../../fixtures/testing_post");
 afterAll(() => app.close());
 
 describe("makeTestApp", () => {
+  it("is still exported under its old name until 2.0", () => {
+    expect(createTestApp).toBe(makeTestApp);
+  });
+
   it("serves the app without opening a known port", async () => {
     const res = await app.get("/api/auth/check-token");
     expect(res.status).toBe(401);

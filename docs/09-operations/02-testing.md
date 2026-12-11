@@ -36,6 +36,8 @@ bun test --isolate
 
 The project's `bun run test` script does this. njin's modules are process-wide singletons, so one process can hold only one test app. `--isolate` gives every test file its own process. Without it, a second `makeTestApp()` call throws an error that says so.
 
+`createTestApp` is the old name of `makeTestApp`. It still works, is deprecated, and is removed in 2.0.
+
 What `makeTestApp()` does differently from the real server:
 
 - The database is an **in-memory SQLite database**, unless you pass `adapters: { db }` in the config you give it. Your real `config.ts` may use another database, and the test ignores it.

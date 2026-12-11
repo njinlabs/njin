@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { installLatestAdmin } from "./admin_install";
+import { syncAdmin } from "./sync";
 
 const c = {
   reset: "\x1b[0m",
@@ -46,7 +46,7 @@ if (args.includes("--admin")) {
     ? requestedTag !== "latest"
     : String(pinned ?? own).includes("-");
 
-  process.exit((await installLatestAdmin(root, beta)) ? 0 : 1);
+  process.exit((await syncAdmin(root, beta)) ? 0 : 1);
 }
 
 if (!existsSync(pkgPath)) {
@@ -81,6 +81,18 @@ const adminBeta = requestedTag
   ? requestedTag !== "latest"
   : currentPinned.includes("-");
 
+// The rest of an update, run by the njin that is installed now: the CLI running this one may be
+// older. An njin from before sync.ts only gets its admin panel.
+const sync = async () => {
+  const script = join(root, "node_modules/@njinlabs/njin/src/cli/sync.ts");
+  if (!existsSync(script)) return syncAdmin(root, adminBeta);
+  const run = Bun.spawn(
+    [process.execPath, script, ...(adminBeta ? ["--beta"] : [])],
+    { cwd: root, stdout: "inherit", stderr: "inherit" },
+  );
+  return (await run.exited) === 0;
+};
+
 console.log(
   `Checking ${distTag === "latest" ? "latest" : `"${distTag}"`} njin version...\n`,
 );
@@ -114,7 +126,7 @@ if (!requestedTag && isBehindCurrent) {
     `${c.green}✓${c.reset} This project is on ${currentPinned}, ahead of the latest stable (${latest}) — nothing to update. Use "--beta" to follow the beta channel.
 `,
   );
-  await installLatestAdmin(root, adminBeta);
+  await sync();
   process.exit(0);
 }
 
@@ -123,7 +135,7 @@ if (currentPinned === latest) {
     `${c.green}✓${c.reset} Already on the latest version (${latest}) — nothing to update.
 `,
   );
-  await installLatestAdmin(root, adminBeta);
+  await sync();
   process.exit(0);
 }
 
@@ -151,16 +163,16 @@ if (installExitCode !== 0) {
   process.exit(installExitCode);
 }
 
-console.log("\nSyncing admin panel...\n");
-const adminOk = await installLatestAdmin(root, adminBeta);
+console.log("\nSyncing the admin panel and agent guides...\n");
+const synced = await sync();
 
 console.log(`
   ${c.bold}${c.cyan}njin update${c.reset} ${c.dim}done${c.reset}
 
   ${c.green}➜${c.reset}  njin ${currentPinned} -> ${latest}${
-    adminOk
+    synced
       ? ""
       : `
-  ${c.dim}admin panel not refreshed — run "bunx njin update --admin"${c.reset}`
+  ${c.dim}not everything was synced — run "bunx njin update" again${c.reset}`
   }
 `);

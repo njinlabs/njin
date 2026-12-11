@@ -232,3 +232,6 @@ export const makeTestApp = async (
     },
   };
 };
+
+/** @deprecated Use `makeTestApp`. Kept so 1.x tests keep running; removed in 2.0. */
+export const createTestApp = makeTestApp;

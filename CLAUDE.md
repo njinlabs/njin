@@ -9,6 +9,8 @@ panel is a separate repo, [njin-admin](https://github.com/njinlabs/njin-admin), 
 ## Layout
 
 - `src/cli/`: the `njin` command (`create`, `dev`, `build`, `build:worker`, `start`, `update`, `plugin:create`).
+  `njin update` rewrites the marked block of a project's `AGENTS.md`/`CLAUDE.md` and njin's skills from `template/`;
+  keep the `njin:start`/`njin:end` markers around what the template ships.
 - `src/config/module.ts`: the list of modules, in boot order. Order matters (the config loads first, `db` is awaited before
   anything that queries it, `plugin` before `api`).
 - `src/modules/`: one feature per file (auth, oauth, mcp, api, users, file, view, ...). Each is `makeModule(...)` with an
@@ -66,7 +68,7 @@ CI runs `biome ci`, `tsc --noEmit` and the tests. All three must pass.
 
 - English code and comments. Comments say why, not what, and match the density of the code around them.
 - Keep it simple and explicit: plain functions and modules over layers of abstraction.
-- A function's verb is decided by what it gives back, with no synonyms:
+- Four verbs each mean one thing, picked by what the function gives back, with no synonyms among them:
   - `defineX`: a declaration njin reads later (`defineConfig`, `definePlugin`). No side effects.
   - `makeX`: a live instance you call (`makeModel`, `makeEvent`, `makeModule`, `makeTestApp`).
   - `createX`: writes data (`createUser`, `createUploadTicket`).
