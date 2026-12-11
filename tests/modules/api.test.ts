@@ -396,6 +396,27 @@ describe("model CRUD routes", () => {
     expect(body.data.title).toBe("Updated");
   });
 
+  it("PUT /api/post/:id takes null to clear a field that is not required", async () => {
+    const put = (body: object) =>
+      app.handle(
+        new Request("http://localhost/api/post/p1", {
+          method: "PUT",
+          headers: {
+            Authorization: "Bearer x",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(body),
+        }),
+      );
+
+    const cleared = await put({ cover: null });
+    expect(cleared.status).toBe(200);
+    const body = (await cleared.json()) as { data: Record<string, unknown> };
+    expect(body.data.cover).toBeNull();
+
+    expect((await put({ title: null })).status).not.toBe(200);
+  });
+
   it("DELETE /api/post/:id destroys a record", async () => {
     const res = await app.handle(
       new Request("http://localhost/api/post/p1", {

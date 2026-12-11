@@ -1,5 +1,6 @@
 import Elysia from "elysia";
 import { z } from "zod";
+import { updateSchema } from "../core/model/update_schema";
 import { makeModule } from "../core/module";
 import { getConfig } from "../core/runtime/config";
 import { isDraftableVars } from "../core/vars";
@@ -49,7 +50,7 @@ const vars = makeModule(() => {
         )
         .put("/", async ({ body }) => ({ data: await group.update(body) }), {
           auth: canWrite,
-          body: group.validation.partial(),
+          body: updateSchema(group.validation),
         });
 
       // Draftable groups: what is live, and the moves between working copy and live.

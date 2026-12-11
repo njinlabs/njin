@@ -2,6 +2,7 @@ import Elysia from "elysia";
 import z from "zod";
 import { filtersQuerySchema, isDraftable, isI18n } from "../core/model";
 import { toAdminSchema } from "../core/model/admin_schema";
+import { updateSchema } from "../core/model/update_schema";
 import { makeModule } from "../core/module";
 import { getConfig } from "../core/runtime/config";
 import { isDraftableVars, isI18nVars } from "../core/vars";
@@ -179,7 +180,7 @@ const api = makeModule(() => {
               id: z.coerce.string(),
             }),
             auth: true,
-            body: model.validation.partial(),
+            body: updateSchema(model.validation),
           },
         )
         .post(

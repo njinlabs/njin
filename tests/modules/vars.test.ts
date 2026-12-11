@@ -18,6 +18,18 @@ const fakeSeoGroup = {
   },
 };
 
+let noteData: unknown;
+const fakeNoteGroup = {
+  name: "Note",
+  prefix: "note",
+  validation: z.object({ subtitle: z.string().optional() }),
+  get: async () => noteData,
+  update: async (patch: unknown) => {
+    noteData = patch;
+    return patch;
+  },
+};
+
 // A group with languages and drafts: every call reports the options it was given.
 const calls: [string, unknown][] = [];
 const fakePageGroup = {
@@ -61,6 +73,7 @@ mock.module("../../src/core/runtime/config", () => ({
     vars: [
       async () => ({ default: fakeSeoGroup }),
       async () => ({ default: fakePageGroup }),
+      async () => ({ default: fakeNoteGroup }),
     ],
   }),
 }));
@@ -132,6 +145,24 @@ describe("a group with languages and drafts", () => {
   it("does not mount the draft routes for a group that is not draftable", async () => {
     expect((await request("/api/vars/seo/publish", "POST")).status).toBe(404);
     expect((await request("/api/vars/seo/published")).status).toBe(404);
+  });
+});
+
+describe("PUT /api/vars/:prefix with null", () => {
+  it("passes null on for a field that is not required, to clear it", async () => {
+    const res = await app.handle(
+      new Request("http://localhost/api/vars/note", {
+        method: "PUT",
+        headers: {
+          Authorization: "Bearer x",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ subtitle: null }),
+      }),
+    );
+
+    expect(res.status).toBe(200);
+    expect(noteData).toEqual({ subtitle: null });
   });
 });
 

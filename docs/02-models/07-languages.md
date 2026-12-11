@@ -56,6 +56,8 @@ When you update, a language you leave out is untouched:
 await page.update(id, { title: { en: "About us" } }); // the id title is unchanged
 ```
 
+Over the REST API and MCP, `null` clears one language of a field that is not required, such as `{ "thumbnail": { "en": null } }`.
+
 `unique: true` on a localized field is unique within each language.
 
 ## Reading by language

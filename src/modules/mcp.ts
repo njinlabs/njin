@@ -7,6 +7,7 @@ import type { Gate } from "../core/auth/guarded";
 import { publicBase } from "../core/http/public_url";
 import { isDraftable, isI18n } from "../core/model";
 import { toAdminSchema } from "../core/model/admin_schema";
+import { updateSchema } from "../core/model/update_schema";
 import { makeModule } from "../core/module";
 import {
   getConfig,
@@ -537,9 +538,9 @@ const mcp = makeModule(() => {
               target,
               (await target.update(
                 bareId(model, id),
-                target.validation
-                  .partial()
-                  .parse(normalizeRelations(target, data)) as never,
+                updateSchema(target.validation).parse(
+                  normalizeRelations(target, data),
+                ) as never,
               )) as Record<string, unknown>,
               gate,
             );
@@ -822,9 +823,9 @@ const mcp = makeModule(() => {
             const target = getGroup(group);
             guard.vars(principal, group)("write");
             return target.update(
-              target.validation
-                .partial()
-                .parse(normalizeRelations(target, data)) as never,
+              updateSchema(target.validation).parse(
+                normalizeRelations(target, data),
+              ) as never,
             );
           }),
       );

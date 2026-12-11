@@ -64,7 +64,7 @@ Use query parameters to search, filter, sort and page. See [Filtering and pagina
 
 ## Updating
 
-`PUT /api/{prefix}/:id` changes only the fields in the body. Fields you leave out keep their values:
+`PUT /api/{prefix}/:id` changes only the fields in the body. Fields you leave out keep their values. To clear a field that is not required, send `null`; an empty string counts as not sent. Settings groups (`PUT /api/vars/{prefix}`) take `null` the same way:
 
 ```bash
 curl -X PUT http://localhost:3000/api/post/01a1aaf9-953f-7193-9039-c4a098646a75 \
