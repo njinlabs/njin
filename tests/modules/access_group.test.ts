@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from "bun:test";
-import { createTestApp } from "../../src/core/api/testing";
+import { makeTestApp } from "../../src/core/api/testing";
 
-const app = await createTestApp({
+const app = await makeTestApp({
   models: [
     () => import("../fixtures/perm_category"),
     () => import("../fixtures/perm_article"),

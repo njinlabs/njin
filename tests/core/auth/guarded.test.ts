@@ -6,7 +6,7 @@ import { useTestDb } from "../../helpers/test_db";
 
 const db = await useTestDb();
 
-const { createGuard } = await import("../../../src/core/auth/guarded");
+const { makeGuard } = await import("../../../src/core/auth/guarded");
 const { makeModel, relation, text } = await import("../../../src/core/model");
 const { default: userModel } = await import("../../../src/models/user");
 const { default: accessGroup } = await import(
@@ -46,7 +46,7 @@ await db.sync([
   bare.def,
 ]);
 
-const guard = createGuard([category, article, bare]);
+const guard = makeGuard([category, article, bare]);
 
 let counter = 0;
 const principalWith = async (...grants: string[]) => {
@@ -151,7 +151,7 @@ describe("gate.read", () => {
       }),
       searchFields: [],
     });
-    const labelled = createGuard([people, post]);
+    const labelled = makeGuard([people, post]);
     const gate = labelled.gate(
       await principalWith("byline:update:all"),
       people,
@@ -181,7 +181,7 @@ describe("gate.read", () => {
       }),
       searchFields: [],
     });
-    const labelled = createGuard([places, visit]);
+    const labelled = makeGuard([places, visit]);
     const gate = labelled.gate(await principalWith("visit:update:all"), places);
 
     expect(
@@ -199,7 +199,7 @@ describe("gate.read", () => {
   });
 
   it("asks for the id alone when the model has nothing to label it with", async () => {
-    const reference = createGuard([
+    const reference = makeGuard([
       makeModel("holder", {
         name: "Holder",
         schema: z.object({
@@ -383,7 +383,7 @@ describe("guard.can", () => {
   });
 
   it("knows a file may be shown by its name", async () => {
-    const files = createGuard([
+    const files = makeGuard([
       makeModel("gallery", {
         name: "Gallery",
         schema: z.object({

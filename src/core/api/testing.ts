@@ -9,10 +9,10 @@ import { getConfig, loadConfig, type NjinConfig } from "../runtime/config";
 // events, routes and vars) on an in-memory SQLite database and lets a test call it over HTTP
 // without opening a port.
 //
-//   import { createTestApp } from "@njinlabs/njin/testing";
+//   import { makeTestApp } from "@njinlabs/njin/testing";
 //   import config from "../runtime/config";
 //
-//   const app = await createTestApp(config);
+//   const app = await makeTestApp(config);
 //   afterAll(() => app.close());
 //
 //   it("lists posts", async () => {
@@ -23,7 +23,7 @@ import { getConfig, loadConfig, type NjinConfig } from "../runtime/config";
 //
 // njin keeps its modules as process-wide singletons, so one process can hold one test app: run
 // the suite with `bun test --isolate` (each test file then gets its own app) or keep one
-// createTestApp() per run.
+// makeTestApp() per run.
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -84,12 +84,12 @@ export type TestApp = {
 
 let created = false;
 
-export const createTestApp = async (
+export const makeTestApp = async (
   config: NjinConfig = {},
 ): Promise<TestApp> => {
   if (created) {
     throw new Error(
-      "createTestApp() was already called in this process — njin's modules are singletons. " +
+      "makeTestApp() was already called in this process — njin's modules are singletons. " +
         "Run the tests with `bun test --isolate` so every test file gets its own app.",
     );
   }

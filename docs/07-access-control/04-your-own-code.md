@@ -99,9 +99,9 @@ A record created without it has no owner, so only a grant with the `all` scope c
 The testing helpers make it easy to try a real group:
 
 ```ts
-import { createTestApp } from "@njinlabs/njin/testing";
+import { makeTestApp } from "@njinlabs/njin/testing";
 
-const app = await createTestApp(config);
+const app = await makeTestApp(config);
 
 const editors = await app.createGroup({ name: "Editors", grants: ["post:*:own"] });
 const editor = await app.createUser({ groups: [editors.id] });

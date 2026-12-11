@@ -14,11 +14,11 @@ A test file creates the app once, and closes it at the end:
 ```ts
 // tests/post.test.ts
 import { afterAll, expect, it } from "bun:test";
-import { createTestApp } from "@njinlabs/njin/testing";
+import { makeTestApp } from "@njinlabs/njin/testing";
 import config from "../config";
 import post from "../src/models/post";
 
-const app = await createTestApp(config);
+const app = await makeTestApp(config);
 afterAll(() => app.close());
 
 it("lists posts for a signed-in user", async () => {
@@ -34,9 +34,9 @@ Run the tests with:
 bun test --isolate
 ```
 
-The project's `bun run test` script does this. njin's modules are process-wide singletons, so one process can hold only one test app. `--isolate` gives every test file its own process. Without it, a second `createTestApp()` call throws an error that says so.
+The project's `bun run test` script does this. njin's modules are process-wide singletons, so one process can hold only one test app. `--isolate` gives every test file its own process. Without it, a second `makeTestApp()` call throws an error that says so.
 
-What `createTestApp()` does differently from the real server:
+What `makeTestApp()` does differently from the real server:
 
 - The database is an **in-memory SQLite database**, unless you pass `adapters: { db }` in the config you give it. Your real `config.ts` may use another database, and the test ignores it.
 - It listens on no port. Requests go straight to the app.
@@ -48,7 +48,7 @@ To test against the database you use in production, pass its adapter:
 ```ts
 import postgresAdapter from "@njinlabs/njin/adapters/postgres";
 
-const app = await createTestApp({
+const app = await makeTestApp({
   ...config,
   adapters: { db: postgresAdapter({ url: process.env.TEST_DATABASE_URL }) },
 });

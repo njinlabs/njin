@@ -42,11 +42,11 @@ export const bootProjectApp = async (root: string, live: boolean) => {
   }
 
   const { getConfig } = await import("../core/runtime/config");
-  const { createTestApp } = await import("../core/api/testing");
+  const { makeTestApp } = await import("../core/api/testing");
   const adapters = live
     ? { ...project.config.adapters, db: getConfig().adapters.db }
     : project.config.adapters;
-  const app = await createTestApp({ ...project.config, adapters });
+  const app = await makeTestApp({ ...project.config, adapters });
 
   const models = new Map(project.models.map((m) => [m.value.prefix, m.value]));
 

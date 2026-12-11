@@ -1,5 +1,5 @@
 import { buildCatalog, type CatalogEntry } from "../core/auth/access";
-import { createGuard, type Guard, type GuardModel } from "../core/auth/guarded";
+import { type Guard, type GuardModel, makeGuard } from "../core/auth/guarded";
 import { isDraftable } from "../core/model";
 import { getConfig } from "../core/runtime/config";
 
@@ -18,7 +18,7 @@ const build = async () => {
     models.push(model);
   }
 
-  return createGuard(models);
+  return makeGuard(models);
 };
 
 export const getGuard = () => {

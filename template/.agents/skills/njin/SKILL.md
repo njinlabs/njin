@@ -73,4 +73,4 @@ The REST API and the admin form come from the model; you write neither. Settings
 
 ## Verify
 
-`bun run check` (njin check and the tests). `bunx njin render /path --summary` for a page. `bunx njin request GET /api/x --as admin` for an API. For each endpoint cover: no login (401), no permission (403), invalid input (4xx naming the field), and the happy path. `bunx njin docs operations/testing` has `createTestApp`. Report what you ran and what it showed; if something fails, say so.
+`bun run check` (njin check and the tests). `bunx njin render /path --summary` for a page. `bunx njin request GET /api/x --as admin` for an API. For each endpoint cover: no login (401), no permission (403), invalid input (4xx naming the field), and the happy path. `bunx njin docs operations/testing` has `makeTestApp`. Report what you ran and what it showed; if something fails, say so.

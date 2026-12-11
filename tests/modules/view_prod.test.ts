@@ -7,21 +7,21 @@ import { loadConfig } from "../../src/core/runtime/config";
 // Separate file so --isolate gives it a fresh module registry — view.ts's `isDev`
 // constant is read once at module load time (from NODE_ENV), so it must be set before
 // this dynamic import. publicDir() itself is read lazily from getConfig().rootDir on
-// every call, so it just needs a config loaded before buildViteGlobal() runs below.
+// every call, so it just needs a config loaded before makeViteGlobal() runs below.
 process.env.NODE_ENV = "production";
 
 const dir = mkdtempSync(join(tmpdir(), "njin-view-prod-"));
 mkdirSync(join(dir, "public"));
 await loadConfig({ rootDir: dir });
-const { buildViteGlobal } = await import("../../src/modules/view");
+const { makeViteGlobal } = await import("../../src/modules/view");
 
 afterAll(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-describe("buildViteGlobal — production mode", () => {
+describe("makeViteGlobal — production mode", () => {
   it("returns a placeholder comment when no public/manifest.json exists yet", async () => {
-    const vite = await buildViteGlobal();
+    const vite = await makeViteGlobal();
     expect(vite.asset("src/main.ts")).toContain("manifest not found");
     expect(vite.static("/logo.png")).toBe("/logo.png");
   });
@@ -39,7 +39,7 @@ describe("buildViteGlobal — production mode", () => {
       }),
     );
 
-    const vite = await buildViteGlobal();
+    const vite = await makeViteGlobal();
 
     const script = vite.asset("src/main.ts");
     expect(script).toContain(

@@ -1,10 +1,10 @@
 import { afterAll, describe, expect, it } from "bun:test";
 import { definePlugin } from "../../src/core/api/plugin";
-import { createTestApp } from "../../src/core/api/testing";
+import { makeTestApp } from "../../src/core/api/testing";
 
 // A plugin's `permissions` join the access catalog: groups can be granted them, and a user who
 // has them sees them in what they may do.
-const app = await createTestApp({
+const app = await makeTestApp({
   plugins: [
     definePlugin({
       permissions: [{ resource: "report", actions: ["read", "export"] }],

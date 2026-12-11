@@ -1,8 +1,8 @@
 import { afterAll, describe, expect, it } from "bun:test";
-import { createTestApp } from "../../src/core/api/testing";
+import { makeTestApp } from "../../src/core/api/testing";
 
 // The real app, end to end: who may do what to which record, over HTTP.
-const app = await createTestApp({
+const app = await makeTestApp({
   models: [
     () => import("../fixtures/perm_category"),
     () => import("../fixtures/perm_article"),

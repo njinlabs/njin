@@ -82,8 +82,8 @@ const compileTemplates = async (root: string): Promise<Problem[]> => {
 // touched): schema sync, hooks, routes, plugins and pages all have to come up.
 const bootProblems = async (config: NjinConfig): Promise<Problem[]> => {
   try {
-    const { createTestApp } = await import("../core/api/testing");
-    const app = await createTestApp(config);
+    const { makeTestApp } = await import("../core/api/testing");
+    const app = await makeTestApp(config);
     await app.close();
     return [];
   } catch (error) {

@@ -3,11 +3,11 @@ import z from "zod";
 import {
   access,
   buildCatalog,
-  buildRelationGraph,
   compile,
   intersectScopes,
   isOwner,
   isScope,
+  makeRelationGraph,
   minimal,
   ownerFilter,
   parseGrant,
@@ -34,7 +34,7 @@ const schemas = {
   tag: z.object({ name: z.string() }),
 };
 
-const graph = buildRelationGraph(Object.entries(schemas));
+const graph = makeRelationGraph(Object.entries(schemas));
 
 describe("parseGrant", () => {
   it("defaults the scope to all", () => {
@@ -183,7 +183,7 @@ describe("access", () => {
     });
 
     it("is not transitive", () => {
-      const chain = buildRelationGraph([
+      const chain = makeRelationGraph([
         ["a", z.object({ b: link("b") })],
         ["b", z.object({ c: link("c") })],
         ["c", z.object({})],
@@ -243,7 +243,7 @@ describe("isOwner", () => {
   });
 });
 
-describe("relationFieldsOf / buildRelationGraph", () => {
+describe("relationFieldsOf / makeRelationGraph", () => {
   it("lists link fields with their cardinality and target", () => {
     expect(relationFieldsOf(schemas.blog)).toEqual([
       { name: "category", many: false, target: "category", labelKey: null },

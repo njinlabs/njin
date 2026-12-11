@@ -13,7 +13,7 @@ description: Plan work on this njin project before changing anything. Use at the
    - a page: `bunx njin render /path --summary` shows the title, the h1 and the text you expect;
    - an API: `bunx njin request GET /api/x --as admin --seed rows.json` answers with the status and body you expect;
    - something visible: open it in the best browser tool you have against `bun run dev` (`bunx njin browse /path` if you have none) and look for script errors, failed requests and sideways scrolling;
-   - a rule: a test in `tests/` using `createTestApp`.
+   - a rule: a test in `tests/` using `makeTestApp`.
    A step without a check is not finished when you think it is.
 6. **Keep to the allowed folders.** Only `config.ts`, `src/` and `tests/` are yours. Never edit `node_modules/` or `_admin/`.
 

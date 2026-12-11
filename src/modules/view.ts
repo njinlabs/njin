@@ -140,8 +140,8 @@ const devServer = async (): Promise<ViteDevServer> => {
   return server;
 };
 
-export const buildViteGlobal = async (): Promise<ViteGlobal> => {
-  // createTestApp() (core/api/testing.ts) sets NJIN_TEST: no dev server in a test run — the pages
+export const makeViteGlobal = async (): Promise<ViteGlobal> => {
+  // makeTestApp() (core/api/testing.ts) sets NJIN_TEST: no dev server in a test run — the pages
   // still render live, only the asset tags fall back to the built manifest (or a comment).
   if (isDev && process.env.NJIN_TEST !== "1") {
     const server = await devServer();
@@ -320,7 +320,7 @@ const trackVisit = (
 const setupEdge = async (edge: Edge, viewsDir: string) => {
   edge.mount(viewsDir);
 
-  edge.global("vite", await buildViteGlobal());
+  edge.global("vite", await makeViteGlobal());
   // Fallback abort for non-page contexts (components, error templates).
   // Pages get a per-request override that saves the error before EdgeJS wraps it.
   edge.global("abort", (statusCode: number, message?: string) => {

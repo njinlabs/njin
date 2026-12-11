@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 // Runs with default test-env NODE_ENV (not "production"), so view.ts's top-level
 // `isDev` constant is true for every test in this file — the production-only branches
-// (buildViteGlobal's manifest handling) live in tests/modules/view_prod.test.ts instead,
+// (makeViteGlobal's manifest handling) live in tests/modules/view_prod.test.ts instead,
 // in a separate file so --isolate gives it its own fresh module evaluation with
 // NODE_ENV="production" set before view.ts is first imported.
 mock.module("vite", () => ({
@@ -28,7 +28,7 @@ mock.module("../../src/modules/logger", () => ({
   default: () => ({ error: (...args: unknown[]) => loggerErrors.push(args) }),
 }));
 
-const { fileToRoute, renderErrorPage, renderHttpError, buildViteGlobal } =
+const { fileToRoute, renderErrorPage, renderHttpError, makeViteGlobal } =
   await import("../../src/modules/view");
 
 describe("fileToRoute", () => {
@@ -132,9 +132,9 @@ describe("renderHttpError", () => {
   });
 });
 
-describe("buildViteGlobal — dev mode", () => {
+describe("makeViteGlobal — dev mode", () => {
   it("returns a Vite client script tag for a non-css asset, and a stylesheet tag for a css entry", async () => {
-    const vite = await buildViteGlobal();
+    const vite = await makeViteGlobal();
 
     const script = vite.asset("src/main.ts");
     expect(script).toContain('src="http://localhost:5173/@vite/client"');
@@ -147,7 +147,7 @@ describe("buildViteGlobal — dev mode", () => {
   });
 
   it("resolves a static asset path against the dev server URL", async () => {
-    const vite = await buildViteGlobal();
+    const vite = await makeViteGlobal();
     expect(vite.static("/logo.png")).toBe("http://localhost:5173/logo.png");
   });
 });

@@ -276,7 +276,7 @@ export const relationFieldsOf = (schema: z.ZodObject): RelationField[] =>
 
 export type RelationGraph = { referrersOf: (target: string) => string[] };
 
-export const buildRelationGraph = (
+export const makeRelationGraph = (
   schemas: Iterable<[string, z.ZodObject]>,
 ): RelationGraph => {
   const referrers = new Map<string, Set<string>>();

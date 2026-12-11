@@ -66,6 +66,12 @@ CI runs `biome ci`, `tsc --noEmit` and the tests. All three must pass.
 
 - English code and comments. Comments say why, not what, and match the density of the code around them.
 - Keep it simple and explicit: plain functions and modules over layers of abstraction.
+- A function's verb is decided by what it gives back, with no synonyms:
+  - `defineX`: a declaration njin reads later (`defineConfig`, `definePlugin`). No side effects.
+  - `makeX`: a live instance you call (`makeModel`, `makeEvent`, `makeModule`, `makeTestApp`).
+  - `createX`: writes data (`createUser`, `createUploadTicket`).
+  - `buildX`: computes data or output files from its input (`buildCatalog`, `buildAdminPlugins`).
+  - A noun, no verb: a piece composed into a definition (`text`, `relation`, `route`).
 - Formatting and lint are Biome (`biome.json`: 2 spaces, LF, line width 80). Do not hand-format.
 - Dependencies in `package.json` stay alphabetical. njin is Bun-only.
 - A new feature module is registered in `src/config/module.ts` and gets its own test file in `tests/modules/`.

@@ -1,14 +1,14 @@
 import { afterAll, describe, expect, it } from "bun:test";
-import { createTestApp } from "../../../src/core/api/testing";
+import { makeTestApp } from "../../../src/core/api/testing";
 
-const app = await createTestApp({
+const app = await makeTestApp({
   models: [() => import("../../fixtures/testing_post")],
 });
 const { default: post } = await import("../../fixtures/testing_post");
 
 afterAll(() => app.close());
 
-describe("createTestApp", () => {
+describe("makeTestApp", () => {
   it("serves the app without opening a known port", async () => {
     const res = await app.get("/api/auth/check-token");
     expect(res.status).toBe(401);
@@ -55,6 +55,6 @@ describe("createTestApp", () => {
   });
 
   it("refuses a second app in the same process", async () => {
-    await expect(createTestApp()).rejects.toThrow("--isolate");
+    await expect(makeTestApp()).rejects.toThrow("--isolate");
   });
 });

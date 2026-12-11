@@ -5,9 +5,9 @@ import type { Condition, TableDef } from "../db/contract";
 import { HttpError } from "../http/http_error";
 import {
   access,
-  buildRelationGraph,
   isOwner,
   type Level,
+  makeRelationGraph,
   minimal,
   ownerFilter,
   type RelationField,
@@ -69,8 +69,8 @@ const labelFieldOf = (searchFields: readonly string[]) =>
 // the ones given.
 const DEFAULT_LABELS: Record<string, string> = { file: "name" };
 
-export const createGuard = (models: readonly GuardModel[]) => {
-  const graph = buildRelationGraph(
+export const makeGuard = (models: readonly GuardModel[]) => {
+  const graph = makeRelationGraph(
     models.map((model) => [model.prefix, model.validation]),
   );
 
@@ -198,4 +198,4 @@ export const createGuard = (models: readonly GuardModel[]) => {
   };
 };
 
-export type Guard = ReturnType<typeof createGuard>;
+export type Guard = ReturnType<typeof makeGuard>;

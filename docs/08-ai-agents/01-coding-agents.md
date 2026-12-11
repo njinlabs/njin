@@ -71,7 +71,7 @@ An agent that has read the guides knows how to turn each of these into a model, 
 ## Tips
 
 - **Decide on languages before the data exists.** Converting a model that already has records to i18n is not supported. See [Languages](/docs/models/languages).
-- **Have the agent write tests.** `createTestApp()` lets a test call your real app without opening a port. See [Testing](/docs/operations/testing).
+- **Have the agent write tests.** `makeTestApp()` lets a test call your real app without opening a port. See [Testing](/docs/operations/testing).
 - **Review what it writes.** Look at models and access groups in particular. They decide who can read and change your content.
 - **Let it manage content separately.** A coding agent edits code. To let an agent add and edit content on a running site, connect it over MCP. See [Managing content over MCP](/docs/ai-agents/mcp).
 

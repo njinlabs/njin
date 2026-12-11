@@ -336,7 +336,7 @@ const mcp = makeModule(() => {
 
     // One server per request — the endpoint is stateless (no session to keep alive), which
     // also suits njin's workers being evicted when idle.
-    const buildServer = (principal: Principal, base: string) => {
+    const makeServer = (principal: Principal, base: string) => {
       const token = {
         id: principal.token.id,
         name: principal.token.name ?? "Unnamed",
@@ -978,7 +978,7 @@ const mcp = makeModule(() => {
     const controller = new Elysia().use(authPlugin).all(
       "/mcp",
       async ({ request, principal }) => {
-        const server = buildServer(principal, publicBase(request));
+        const server = makeServer(principal, publicBase(request));
         const transport = new WebStandardStreamableHTTPServerTransport({
           sessionIdGenerator: undefined,
           enableJsonResponse: true,
