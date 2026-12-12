@@ -1,10 +1,10 @@
 import Elysia from "elysia";
-import geoip from "geoip-lite";
 import moment from "moment";
 import z from "zod";
 import type { Condition } from "../core/db/contract";
 import { pageviewTable } from "../core/db/internal";
 import { makeModule } from "../core/module";
+import { getConfig } from "../core/runtime/config";
 import auth from "./auth";
 import db from "./db";
 import elysia from "./elysia";
@@ -16,6 +16,7 @@ type TrackInput = {
   userAgent: string | null;
   ip: string | null;
   requestUrl: string;
+  headers?: Headers;
 };
 
 // Same-origin referrer just means "navigated from another page on this site" —
@@ -68,9 +69,14 @@ const hashVisitor = (ip: string, userAgent: string) => {
     .digest("hex");
 };
 
-const lookupCountry = (ip: string | null) => {
-  if (!ip) return null;
-  return geoip.lookup(ip)?.country ?? null;
+// An unknown country must not cost the pageview: the adapter may be a service that is down.
+const lookupCountry = async (ip: string | null, headers: Headers) => {
+  try {
+    return await getConfig().adapters.geo.country({ ip, headers });
+  } catch (e) {
+    logger().error(e, "[analytics] failed to look up the visitor's country");
+    return null;
+  }
 };
 
 // from/to must be full ISO datetime strings — createdAt comparison is plain string
@@ -100,9 +106,10 @@ const analytics = makeModule(() => {
       userAgent,
       ip,
       requestUrl,
+      headers = new Headers(),
     }: TrackInput) => {
       try {
-        const country = lookupCountry(ip);
+        const country = await lookupCountry(ip, headers);
         const visitorHash = ip && userAgent ? hashVisitor(ip, userAgent) : null;
         const externalReferrer = isSameOrigin(referrer, requestUrl)
           ? null

@@ -26,16 +26,17 @@ try {
   );
   process.exit(1);
 }
-const dbBuild = await getConfig().adapters.db.build?.({
-  target: "worker",
-  outDir,
-  log: console.log,
-});
+const { db, geo } = getConfig().adapters;
+const context = { target: "worker", outDir, log: console.log } as const;
+const adapterBuilds = [
+  (await db.build?.(context)) ?? {},
+  (await geo.build?.(context)) ?? {},
+];
 
 // Unlike `njin build`, this targets `bun out/worker.js` (or `new Worker("out/worker.js")`)
 // running from inside the project tree (not a self-contained binary), so node_modules is
 // always reachable via Bun's normal upward directory resolution — no need for build.ts's
-// native-binding/geoip path patching for the two packages that do stay external below.
+// native-binding patching for the packages that do stay external below.
 const entryPath = join(root, ".njin-worker-entry.ts");
 const configPath = join(root, "config.ts").replace(/\\/g, "/");
 
@@ -95,17 +96,12 @@ await boot();
     // internal lazy import("esbuild") isn't installed as a real dependency), and the database
     // adapter names whatever it can't have bundled (a native binding resolves its .node file
     // relative to its own real file location — bundled, that location would become worker.js's).
-    // geoip-lite is external for a related reason: it resolves its .dat files via
-    // path.resolve(__dirname, '../data/'), and Bun bakes __dirname into bundled output as the
-    // literal build-time path (see build.ts) — fine on the exact machine that ran this build,
-    // but not guaranteed if out/ is copied elsewhere before running. Staying external keeps
-    // its own real file location intact.
-    // Unlike build.ts's compiled-binary case, none of these need a copy/patch step here:
+    // Unlike build.ts's compiled-binary case, none of these need a patch step here:
     // worker.js still runs from inside a real project tree, so external resolution just finds
     // the real node_modules (vite is dev only, never
     // actually reached).
-    external: ["vite", "geoip-lite", ...(dbBuild?.external ?? [])],
-    plugins: [...(dbBuild?.plugins ?? [])],
+    external: ["vite", ...adapterBuilds.flatMap((b) => b.external ?? [])],
+    plugins: adapterBuilds.flatMap((b) => b.plugins ?? []),
     define: {
       "process.env.NODE_ENV": JSON.stringify("production"),
     },

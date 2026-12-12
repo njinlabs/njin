@@ -3,13 +3,17 @@ import type { AnyElysia } from "elysia";
 import type { DestinationStream, Level } from "pino";
 import type { FileAdapter } from "../../modules/file";
 import bunFilesystemAdapter from "../adapters/bun_filesystem";
+import geoipLiteAdapter from "../adapters/geoip_lite";
 import surrealAdapter from "../adapters/surreal";
 import type { Helper } from "../api/helper";
 import type { McpTool } from "../api/mcp_tool";
 import type { Plugin, PluginPermission } from "../api/plugin";
 import type { DbAdapter } from "../db/contract";
+import type { GeoAdapter } from "../geo/contract";
 import type { makeModel } from "../model";
 import type { makeVars } from "../vars";
+
+export type { GeoAdapter, GeoVisitor } from "../geo/contract";
 
 export type ModelFactory = () => Promise<{
   default: ReturnType<typeof makeModel>;
@@ -140,6 +144,8 @@ export type NjinConfig = {
     // The database. Defaults to a SurrealDB adapter built from `db` above; set this to use
     // another adapter instead (then `db` is ignored).
     db?: DbAdapter;
+    // Where analytics gets a visitor's country. Defaults to geoip-lite's country data.
+    geo?: GeoAdapter;
   };
   models?: ModelFactory[];
   hooks?: HookFactory[];
@@ -191,7 +197,7 @@ export type ResolvedConfig = {
   };
   img: { hosts: string[] };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  adapters: { file: FileAdapter<any>; db: DbAdapter };
+  adapters: { file: FileAdapter<any>; db: DbAdapter; geo: GeoAdapter };
   models: ModelFactory[];
   hooks: HookFactory[];
   events: EventFactory[];
@@ -288,6 +294,7 @@ export const loadConfig = async (preloaded?: NjinConfig): Promise<void> => {
     adapters: {
       file: userConfig.adapters?.file ?? bunFilesystemAdapter(),
       db: userConfig.adapters?.db ?? surrealAdapter(db),
+      geo: userConfig.adapters?.geo ?? geoipLiteAdapter(),
     },
     models: [
       ...plugins.flatMap((p) => p.models ?? []),

@@ -310,6 +310,7 @@ const trackVisit = (
         userAgent: request.headers.get("user-agent"),
         ip: resolveClientIp(request, server),
         requestUrl: resolveRequestOrigin(request),
+        headers: request.headers,
       }),
     )
     // Fire-and-forget: nothing awaits this, so an uncaught failure here (building the input

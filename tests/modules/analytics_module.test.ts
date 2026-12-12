@@ -1,5 +1,6 @@
 import { describe, expect, it, mock } from "bun:test";
 import { pageviewTable } from "../../src/core/db/internal";
+import { loadConfig } from "../../src/core/runtime/config";
 import * as realElysiaModule from "../../src/modules/elysia";
 import { makeFakeAuthPlugin } from "../helpers/fake_auth";
 import { makeFakeElysia } from "../helpers/fake_elysia";
@@ -14,11 +15,20 @@ mock.module("../../src/modules/logger", () => ({
   }),
 }));
 
-mock.module("geoip-lite", () => ({
-  default: {
-    lookup: (ip: string) => (ip === "1.2.3.4" ? { country: "US" } : null),
+// The adapter under the test's control: what it was asked, and whether it is down.
+const geo = { visitors: [] as { ip: string | null; headers: Headers }[] };
+let geoDown = false;
+await loadConfig({
+  adapters: {
+    geo: {
+      country: (visitor) => {
+        geo.visitors.push(visitor);
+        if (geoDown) throw new Error("service down");
+        return visitor.ip === "1.2.3.4" ? "US" : null;
+      },
+    },
   },
-}));
+});
 
 const fakeAuthPlugin = makeFakeAuthPlugin();
 mock.module("../../src/modules/auth", () => ({
@@ -119,6 +129,39 @@ describe("analytics().track", () => {
     expect(rows[0]!.referrer).toBe("https://google.com");
     expect(typeof rows[0]!.visitorHash).toBe("string");
     expect(typeof rows[0]!.createdAt).toBe("string");
+  });
+
+  it("hands the adapter the visitor's address and headers", async () => {
+    geo.visitors.length = 0;
+    const headers = new Headers({ "cf-ipcountry": "ID" });
+    await analytics().track({
+      path: "/blog",
+      referrer: null,
+      userAgent: "test-agent",
+      ip: "9.9.9.9",
+      requestUrl: "https://mysite.com/blog",
+      headers,
+    });
+    expect(geo.visitors).toEqual([{ ip: "9.9.9.9", headers }]);
+  });
+
+  it("keeps the pageview when the geo adapter fails", async () => {
+    await clearPageviews();
+    loggerErrorCalls.length = 0;
+    geoDown = true;
+    await analytics().track({
+      path: "/blog",
+      referrer: null,
+      userAgent: "test-agent",
+      ip: "1.2.3.4",
+      requestUrl: "https://mysite.com/blog",
+    });
+    geoDown = false;
+
+    const rows = await allPageviews();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.country ?? null).toBeNull();
+    expect(loggerErrorCalls).toHaveLength(1);
   });
 
   it("nulls out a same-origin referrer", async () => {

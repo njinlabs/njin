@@ -26,8 +26,7 @@ njin reads the file once when the server starts, so restart the server after you
 | `publicUrl` | The public address of the site, such as `https://example.com` | The address of each request |
 | `db` | The default database: its path, namespace, database and auth. See [Database](#database) | `rocksdb://data` |
 | `adapters.db` | Another database, instead of `db`. See [Database](#database) | SurrealDB from `db` |
-| `adapters.file` | Where uploaded files are stored. See [File adapters](/docs/models/files#file-adapters) | Filesystem, `./uploads` |
-| `img.hosts` | External hosts that `/img` may fetch images from. See [Image optimization](/docs/website/image-optimization) | None |
+$1| `img.hosts` | External hosts that `/img` may fetch images from. See [Image optimization](/docs/website/image-optimization) | None |
 | `models`, `vars`, `helpers`, `hooks`, `events`, `routes` | What you register, each as a list of `() => import(...)` | Empty |
 | `plugins` | Installed [plugins](/docs/extending/plugins) | Empty |
 | `mcp` | `redirectUris` and `tools` for [AI agents](/docs/ai-agents/mcp) | Empty |
@@ -118,6 +117,29 @@ adapters: {
 ```
 
 The tables are created and updated for you when the server starts.
+
+## Visitor country
+
+[Analytics](/docs/rest-api/analytics) records the country of each visitor. By default it is looked up in the country data of [geoip-lite](https://www.npmjs.com/package/geoip-lite), which ships with njin. To get it from somewhere else, such as an outside service or a header your CDN adds, write an adapter in your project and pass it in `adapters.geo`:
+
+```ts
+import type { GeoAdapter } from "@njinlabs/njin/config";
+
+// Cloudflare already worked out the country and puts it in a header.
+const cloudflareGeo: GeoAdapter = {
+  country: ({ headers }) => headers.get("cf-ipcountry"),
+};
+
+export default defineConfig({
+  adapters: { geo: cloudflareGeo },
+});
+```
+
+`country` gets the visitor's `ip` (or `null`) and the request `headers`. It returns an ISO 3166-1 code such as `"ID"`, or `null` when it does not know, and may return a promise. It runs after the page is sent, so a slow lookup does not slow the page down. If it throws, the pageview is still recorded, without a country.
+
+An adapter that calls a service should set a timeout, cache what it gets back, and mind that it sends your visitors' addresses to that service.
+
+If your adapter ships files with a production build, give it a `build` function. It gets the output folder, and both `njin build` and `njin build:worker` call it.
 
 ## Logging
 
