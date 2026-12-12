@@ -26,7 +26,9 @@ njin reads the file once when the server starts, so restart the server after you
 | `publicUrl` | The public address of the site, such as `https://example.com` | The address of each request |
 | `db` | The default database: its path, namespace, database and auth. See [Database](#database) | `rocksdb://data` |
 | `adapters.db` | Another database, instead of `db`. See [Database](#database) | SurrealDB from `db` |
-$1| `img.hosts` | External hosts that `/img` may fetch images from. See [Image optimization](/docs/website/image-optimization) | None |
+| `adapters.file` | Where uploaded files are stored. See [File adapters](/docs/models/files#file-adapters) | Filesystem, `./uploads` |
+| `adapters.geo` | Where analytics gets a visitor's country. See [Visitor country](#visitor-country) | geoip-lite country data |
+| `img.hosts` | External hosts that `/img` may fetch images from. See [Image optimization](/docs/website/image-optimization) | None |
 | `models`, `vars`, `helpers`, `hooks`, `events`, `routes` | What you register, each as a list of `() => import(...)` | Empty |
 | `plugins` | Installed [plugins](/docs/extending/plugins) | Empty |
 | `mcp` | `redirectUris` and `tools` for [AI agents](/docs/ai-agents/mcp) | Empty |
