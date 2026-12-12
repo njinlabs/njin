@@ -114,9 +114,13 @@ const elysia = makeModule(() => {
 
   fn.init = () => {
     app = new Elysia()
+      // Any origin may call the API with its own Authorization header, but never with the
+      // browser's session cookie: a sibling subdomain is the same site, so SameSite does not
+      // stop it. The plugin allows credentials unless told otherwise.
       .use(
         cors({
           origin: () => true,
+          credentials: false,
         }),
       )
       .onTransform({ as: "global" }, injectBracketQuery)

@@ -200,3 +200,47 @@ describe("elysia().spin", () => {
     });
   });
 });
+
+// The session cookie goes along with requests from sibling subdomains (they are the same site), so
+// CORS must never let another origin use it.
+describe("elysia() CORS", () => {
+  const origin = "https://blog.example.com";
+
+  it("does not let another origin send or read with credentials", async () => {
+    const preflight = await app.handle(
+      new Request("https://www.example.com/boom-http", {
+        method: "OPTIONS",
+        headers: {
+          origin,
+          "access-control-request-method": "PUT",
+          "access-control-request-headers": "x-requested-with",
+        },
+      }),
+    );
+    const read = await app.handle(
+      new Request("https://www.example.com/boom-http", { headers: { origin } }),
+    );
+
+    for (const res of [preflight, read]) {
+      expect(res.headers.get("access-control-allow-credentials")).toBeNull();
+    }
+  });
+
+  it("still lets another origin call with its own Authorization header", async () => {
+    const res = await app.handle(
+      new Request("https://www.example.com/boom-http", {
+        method: "OPTIONS",
+        headers: {
+          origin,
+          "access-control-request-method": "GET",
+          "access-control-request-headers": "authorization",
+        },
+      }),
+    );
+
+    expect(res.headers.get("access-control-allow-origin")).toBe(origin);
+    expect(res.headers.get("access-control-allow-headers")).toContain(
+      "authorization",
+    );
+  });
+});

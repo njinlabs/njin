@@ -100,6 +100,10 @@ Because a cookie is sent automatically by the browser, a request that changes da
 
 A personal or OAuth token can never do more than the user it belongs to, and it can be narrowed to specific scopes. This is why a leaked agent token cannot create a replacement token for itself.
 
+## Calling from another origin
+
+A frontend on another origin, including a subdomain of your site, can call the API with the `Authorization` header. It cannot use the session cookie: CORS does not allow credentials, so a browser blocks a request made with `credentials: "include"`.
+
 ## First-run setup
 
 A new project has no users. `GET /api/setup/status` tells you whether setup is still needed:
