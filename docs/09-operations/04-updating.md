@@ -51,9 +51,9 @@ bunx njin update --tag next
 2. **Run your tests.** `bun run test` checks that your models, hooks and pages still work with the new version. See [Testing](/docs/operations/testing).
 3. **Check the agent guides.** `bunx njin update` also brings `AGENTS.md`, `CLAUDE.md` and njin's skills up to the new version, and says which files it changed or left alone. See [Building with a coding agent](/docs/ai-agents/coding-agents#keeping-the-guides-current).
 
-If your project lists `@njinlabs/njin-admin` (for the admin side of a plugin), the update also moves it to the version of the admin panel it installed.
+   If your project lists `@njinlabs/njin-admin` (for the admin side of a plugin), the update also moves it to the version of the admin panel it installed.
 
-Updating from 1.2 or older: that version's command does not know about these two steps yet, so run `bunx njin update` a second time.
+   Updating from 1.2 or older: that version's command does not know about these two steps yet, so run `bunx njin update` a second time.
 4. **Rebuild before you deploy.** For a production build, run `bunx njin build` again. See [Building and deploying](/docs/operations/deploying).
 
 ## Checking your version
