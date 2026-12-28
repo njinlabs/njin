@@ -67,8 +67,7 @@ const db = makeModule(() => {
       adapter = hot.adapter;
       getConfig().adapters.db = adapter;
     } else {
-      // A different database (or the first): an embedded engine holds its files exclusively, so
-      // the old connection goes before the new one comes.
+      // A different database (or the first): the old connection goes before the new one comes.
       if (isHot()) await hot.adapter?.close();
       adapter = wanted;
       await adapter.connect();

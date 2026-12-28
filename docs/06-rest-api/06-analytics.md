@@ -15,11 +15,11 @@ For each page view njin stores:
 | --- | --- |
 | Path | The page's path, such as `/blog/hello` |
 | Referrer | The page the visitor came from. Links from your own site are not stored |
-| Country | Worked out from the visitor's IP address |
+| Country | From [`adapters.geo`](/docs/operations/configuration#visitor-country). Unknown unless you set one |
 | User agent | The browser's `User-Agent` header |
 | Visitor hash | A one-way hash, used to count unique visitors |
 
-**The visitor's IP address is never stored.** It is used only to look up the country and to build the visitor hash. The hash combines the IP address, the user agent and the current date, so it changes every day, and the same person cannot be followed from one day to the next.
+**The visitor's IP address is never stored.** It is used only to build the visitor hash, and given to `adapters.geo` if you set one. The hash combines the IP address, the user agent and the current date, so it changes every day, and the same person cannot be followed from one day to the next.
 
 Page views are recorded in the background and never slow a response down. Only pages are counted: API requests, files and images are not.
 

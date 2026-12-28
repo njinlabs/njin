@@ -1,4 +1,6 @@
 import { Database } from "bun:sqlite";
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
 import { assertSingleStatement, type SqlClient } from "./builder";
 import { toPositional } from "./text";
 
@@ -55,6 +57,10 @@ export const sqliteClient = (
   path: string,
   options: SqliteClientOptions = {},
 ) => {
+  // SQLite creates the file, not the folders above it.
+  if (path !== ":memory:" && path !== "") {
+    mkdirSync(dirname(path), { recursive: true });
+  }
   const db = new Database(path, { create: true, strict: true });
   db.run(`pragma busy_timeout = ${Math.trunc(options.busyTimeout ?? 5000)}`);
   // Off by default in SQLite, and a per-connection setting: links are enforced only with it on.

@@ -3,17 +3,6 @@ import { defineConfig } from "@njinlabs/njin/config";
 
 export default defineConfig({
   port: Number(process.env.PORT ?? 3000),
-  db: {
-    path: process.env.DB_PATH ?? "rocksdb://data",
-    namespace: process.env.DB_NAMESPACE ?? "general",
-    database: process.env.DB_DATABASE ?? "general",
-    // Only needed for a remote db.path (ws://, wss://, http://, https://) — root/system auth or a token:
-    // auth: process.env.DB_TOKEN
-    //   ? process.env.DB_TOKEN
-    //   : process.env.DB_USERNAME && process.env.DB_PASSWORD
-    //     ? { username: process.env.DB_USERNAME, password: process.env.DB_PASSWORD }
-    //     : undefined,
-  },
   img: {
     hosts: process.env.IMG_HOSTS
       ? process.env.IMG_HOSTS.split(",")
@@ -22,6 +11,9 @@ export default defineConfig({
       : [],
   },
   adapters: {
+    // The database is SQLite in data/app.db. For PostgreSQL or MySQL/MariaDB, import the adapter
+    // from "@njinlabs/njin/adapters/postgres" (or ".../mysql") and pass it here:
+    // db: postgresAdapter({ url: process.env.DATABASE_URL, tls: true }),
     file: bunFilesystemAdapter({ dir: "./uploads" }),
   },
   models: [

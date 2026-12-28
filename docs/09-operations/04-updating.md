@@ -56,6 +56,17 @@ bunx njin update --tag next
    Updating from 1.2 or older: that version's command does not know about these two steps yet, so run `bunx njin update` a second time.
 4. **Rebuild before you deploy.** For a production build, run `bunx njin build` again. See [Building and deploying](/docs/operations/deploying).
 
+## Upgrading from 1.x to 2.0
+
+Read this before you run `bunx njin update` on a 1.x project.
+
+- **SurrealDB is gone.** SQLite is now the default. The `db` option is removed, and a config that still has it stops the server with an error. Projects made with a 1.x template have it. njin has no tool to move the data: if your site's content is in SurrealDB, stay on 1.x by keeping `"@njinlabs/njin": "^1"` in `package.json`.
+- **A new project, or one whose data you can drop:** remove the `db` block from `config.ts`, and the `DB_*` variables from your environment. Move the old `data/` folder away.
+- **Already on PostgreSQL, MySQL or SQLite through `adapters.db`:** remove the `db` block if `config.ts` still has one.
+- **Visitor country is no longer looked up by default.** Set [`adapters.geo`](/docs/operations/configuration#visitor-country) if you need it.
+- **A `config.ts` that fails to load now stops the server.** Before, njin ran on its defaults.
+- **Database and geo adapters no longer have a `build` hook.**
+
 ## Checking your version
 
 The version njin is on is in your `package.json`, under `@njinlabs/njin`, and the server prints it on startup.

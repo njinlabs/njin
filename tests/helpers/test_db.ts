@@ -1,6 +1,5 @@
 import { afterAll, mock, setDefaultTimeout } from "bun:test";
 import { resolve } from "node:path";
-import { surrealAdapter } from "../../src/core/adapters/surreal";
 import type { DbAdapter, TableDef } from "../../src/core/db/contract";
 import { internalTables } from "../../src/core/db/internal";
 
@@ -13,11 +12,10 @@ import { internalTables } from "../../src/core/db/internal";
 //   await db.sync([userModel.def]);
 //
 // Every njin-internal table is defined up front; pass the models a test touches to sync().
-// The adapter behind the test database. SurrealDB (in memory) by default; set
+// The adapter behind the test database. SQLite (in memory) by default; set
 // NJIN_TEST_ADAPTER=postgres to run the same tests on Postgres: an in-process PGlite, or — when
 // NJIN_TEST_POSTGRES_URL is also set — a real server through Bun's SQL client (each test file
-// gets a schema of its own, dropped afterwards). NJIN_TEST_ADAPTER=sqlite runs them on an
-// in-memory SQLite; NJIN_TEST_ADAPTER=mysql (also covers MariaDB) needs NJIN_TEST_MYSQL_URL and
+// gets a schema of its own, dropped afterwards). NJIN_TEST_ADAPTER=mysql (also covers MariaDB) needs NJIN_TEST_MYSQL_URL and
 // gives each test file a database of its own.
 // A migration on a real server is dozens of DDL statements that each commit on their own, so
 // the default 5 seconds a hook gets is not enough on a slow disk or a busy machine.
@@ -62,11 +60,6 @@ const makeAdapter = async (): Promise<DbAdapter> => {
     });
   }
 
-  if (process.env.NJIN_TEST_ADAPTER === "sqlite") {
-    const { sqliteAdapter } = await import("../../src/core/adapters/sqlite");
-    return sqliteAdapter({ path: ":memory:" });
-  }
-
   if (process.env.NJIN_TEST_ADAPTER === "mysql") {
     const url = process.env.NJIN_TEST_MYSQL_URL;
     if (!url)
@@ -99,11 +92,8 @@ const makeAdapter = async (): Promise<DbAdapter> => {
     });
   }
 
-  return surrealAdapter({
-    path: "mem://",
-    namespace: "test",
-    database: "test",
-  });
+  const { sqliteAdapter } = await import("../../src/core/adapters/sqlite");
+  return sqliteAdapter({ path: ":memory:" });
 };
 
 export const useTestDb = async (tables: readonly TableDef[] = []) => {
@@ -144,8 +134,7 @@ export const useTestDb = async (tables: readonly TableDef[] = []) => {
     });
   const adapter = instrument(real);
 
-  // An embedded engine left open at exit crashed Bun with a segfault on Linux CI (after all
-  // tests had passed) — close it explicitly once the file's tests are done.
+  // Closed explicitly, not left to process exit.
   afterAll(async () => {
     await real.close();
   });

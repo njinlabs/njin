@@ -415,7 +415,7 @@ describe("object fields", () => {
     });
 
     const en = await page.show(created.id, { locale: "en", fallback: false });
-    // a sub-field that was never set is null (SQL) or missing (SurrealDB)
+    // a sub-field that was never set is null or missing
     expect(en?.seo).toMatchObject({ title: "S" });
     expect(
       en?.seo && (en.seo as { description?: string }).description,

@@ -85,7 +85,7 @@ These appear while you work and are listed in the starter `.gitignore`:
 
 | Folder | What it is |
 | --- | --- |
-| `data/` | The embedded database, with the default settings |
+| `data/` | The SQLite database, with the default settings |
 | `uploads/` | Uploaded files, with the default filesystem adapter |
 | `public/` | Assets built by Vite |
 | `out/` | The output of `njin build` |

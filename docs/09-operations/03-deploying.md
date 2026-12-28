@@ -39,8 +39,6 @@ The build writes everything the server needs to `out/`:
 | `out/public/` | The CSS and JavaScript built by Vite, and your `static/` files |
 | `out/src/views/` | A copy of your `src/views/` templates |
 | `out/_admin/` | The admin panel |
-| `out/geoip-data/` | The country data used by [analytics](/docs/rest-api/analytics). It must stay next to the server |
-| `out/bindings/` | The native SurrealDB library, when you use an embedded SurrealDB database |
 
 Run it from `out/`:
 
@@ -49,7 +47,7 @@ cd out
 ./server
 ```
 
-The server reads templates, the admin panel and built assets from the folders next to it, and it resolves relative paths such as `rocksdb://data` and `./uploads` against the folder it was started from. So start it from `out/`, or from wherever you copied that folder to.
+The server reads templates, the admin panel and built assets from the folders next to it, and it resolves relative paths such as `data/app.db` and `./uploads` against the folder it was started from. So start it from `out/`, or from wherever you copied that folder to.
 
 Copy the whole `out/` folder to your server. The server does not need Bun, `node_modules` or your source.
 
@@ -76,9 +74,9 @@ Use `build` when you want one folder to copy. Use `start` when you deploy the pr
 
 ## Before you go live
 
-- **Persist your data.** Keep `data/` (the embedded database) and `uploads/` (uploaded files) on storage that survives a restart or a new deploy. Back them up. Or use an external database and the S3 file adapter, and keep the server itself stateless. See [Configuration](/docs/operations/configuration).
+- **Persist your data.** Keep `data/` (the SQLite database) and `uploads/` (uploaded files) on storage that survives a restart or a new deploy. Back them up. Or use an external database and the S3 file adapter, and keep the server itself stateless. See [Configuration](/docs/operations/configuration).
 - **Restart on failure.** An uncaught exception or unhandled rejection is logged and then the process exits. Run the server under something that restarts it: systemd, a process manager, or a container restart policy.
-- **Use one process per embedded database.** An embedded database can be opened by only one process. For more than one server, use an external database.
+- **SQLite is for one server.** For more than one, use PostgreSQL or MySQL/MariaDB.
 - **Put HTTPS in front of it.** Run a reverse proxy that terminates TLS, and have it pass `X-Forwarded-For`, `X-Forwarded-Host` and `X-Forwarded-Proto`. Analytics reads the visitor's address, and the site builds some of its addresses, from them.
 - **Set `publicUrl`.** In `config.ts`, set `publicUrl` to your site's public address, such as `https://example.com`. AI agents use it to find your sign-in details, and cached pages use it to build `request.url`.
 - **Create the first admin.** On a new database, open `/_admin` and create the account right away. Setup is open to anyone until the first user exists.

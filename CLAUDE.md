@@ -16,7 +16,7 @@ panel is a separate repo, [njin-admin](https://github.com/njinlabs/njin-admin), 
 - `src/modules/`: one feature per file (auth, oauth, mcp, api, users, file, view, ...). Each is `makeModule(...)` with an
   `init()` that registers its routes through the shared `elysia()` singleton.
 - `src/core/`: what modules are built on.
-  - `adapters/`: databases (SurrealDB, Postgres, SQLite, MySQL/MariaDB; the SQL ones share `adapters/sql/`) and files
+  - `adapters/`: databases (SQLite by default, Postgres, MySQL/MariaDB; the SQL ones share `adapters/sql/`) and files
     (Bun filesystem, S3), behind the contracts in `db/contract.ts`.
   - `model/`: model and data-type definitions, hooks, i18n, and `admin_schema.ts` (JSON schema for the admin).
   - `auth/`: access grants and scopes, guards, rate limiting, token hashing, the session cookie.
@@ -44,8 +44,8 @@ CI runs `biome ci`, `tsc --noEmit` and the tests. All three must pass.
 ## Tests
 
 - Bun's test runner with `--isolate` (use `bun run test`; a bare `bun test` leaves it off). Tests use a real in-memory database, not a hand-written fake: `await useTestDb()` at the
-  top of the file, before importing the modules under test, then `db.sync([...models])`. SurrealDB is the default;
-  `NJIN_TEST_ADAPTER=postgres|sqlite|mysql` runs the same tests on another engine.
+  top of the file, before importing the modules under test, then `db.sync([...models])`. SQLite is the default;
+  `NJIN_TEST_ADAPTER=postgres|mysql` runs the same tests on another engine.
 - Modules are mounted on `makeFakeElysia()` (`tests/helpers/fake_elysia.ts`) and exercised with `app.handle(new Request(...))`.
 - Code that reads config (`publicBase`, the session cookie's `Secure` flag) needs `getConfig` mocked with `mock.module`.
 - Each new behaviour gets a test in the mirrored folder; a change to an endpoint's contract updates

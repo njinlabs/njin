@@ -31,19 +31,19 @@ Yes. Agents that support MCP can connect to the `/mcp` endpoint of your site, fo
 
 ### Which databases does njin support?
 
-SurrealDB, SQLite, PostgreSQL and MySQL/MariaDB.
+SQLite, PostgreSQL and MySQL/MariaDB.
 
-SurrealDB is the default. It runs embedded in your project (stored in the `data/` folder), so you do not need to run a database server. To use another database, pass its adapter in `config.ts`:
+SQLite is the default. It is one file in your project (`data/app.db`), so you do not need to run a database server. To use another database, pass its adapter in `config.ts`:
 
 ```ts
-import sqliteAdapter from "@njinlabs/njin/adapters/sqlite";
+import postgresAdapter from "@njinlabs/njin/adapters/postgres";
 
 export default defineConfig({
-  adapters: { db: sqliteAdapter({ path: "data/app.db" }) },
+  adapters: { db: postgresAdapter({ url: process.env.DATABASE_URL, tls: true }) },
 });
 ```
 
-The PostgreSQL and MySQL/MariaDB adapters are `@njinlabs/njin/adapters/postgres` and `@njinlabs/njin/adapters/mysql`. When you set `adapters.db`, the `db` setting is ignored.
+The MySQL/MariaDB adapter is `@njinlabs/njin/adapters/mysql`.
 
 ### Where are uploaded files stored?
 
@@ -66,10 +66,6 @@ With access groups and grants, for example `post:*:own` to let a group manage on
 ### I changed `config.ts` and nothing happened.
 
 njin reads `config.ts` at startup. Restart the dev server after changing it. Templates and styles reload on their own.
-
-### Why does the server fail with a database lock error?
-
-The embedded database can be opened by only one process at a time. Make sure no other `njin dev` or `njin start` is running for the same project folder.
 
 ### How do I update njin?
 

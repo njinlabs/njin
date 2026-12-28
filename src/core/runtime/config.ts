@@ -1,10 +1,10 @@
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { AnyElysia } from "elysia";
 import type { DestinationStream, Level } from "pino";
 import type { FileAdapter } from "../../modules/file";
 import bunFilesystemAdapter from "../adapters/bun_filesystem";
-import geoipLiteAdapter from "../adapters/geoip_lite";
-import surrealAdapter from "../adapters/surreal";
+import { defaultDbAdapter } from "../adapters/default_db";
 import type { Helper } from "../api/helper";
 import type { McpTool } from "../api/mcp_tool";
 import type { Plugin, PluginPermission } from "../api/plugin";
@@ -127,24 +127,15 @@ export type NjinConfig = {
   // reliably the project root, e.g. multiple `new Worker(...)` instances sharing one
   // supervisor process's cwd.
   rootDir?: string;
-  db?: {
-    path?: string;
-    namespace?: string;
-    database?: string;
-    // Root/system auth ({ username, password }) or a bearer token (string). Omit for an
-    // anonymous connection — the only mode embedded (rocksdb/mem/surrealkv) engines support.
-    auth?: { username: string; password: string } | string;
-  };
   img?: {
     hosts?: string[];
   };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   adapters?: {
     file?: FileAdapter<any>;
-    // The database. Defaults to a SurrealDB adapter built from `db` above; set this to use
-    // another adapter instead (then `db` is ignored).
+    // The database. Defaults to SQLite in data/app.db.
     db?: DbAdapter;
-    // Where analytics gets a visitor's country. Defaults to geoip-lite's country data.
+    // Where analytics gets a visitor's country. Without one the country stays unknown: njin ships no IP data.
     geo?: GeoAdapter;
   };
   models?: ModelFactory[];
@@ -189,12 +180,6 @@ export type ResolvedConfig = {
   mcp: { redirectUris: string[]; tools: McpToolFactory[] };
   logger: { level: Level; console: boolean; streams: LoggerStream[] };
   rootDir: string;
-  db: {
-    path: string;
-    namespace: string;
-    database: string;
-    auth?: { username: string; password: string } | string;
-  };
   img: { hosts: string[] };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   adapters: { file: FileAdapter<any>; db: DbAdapter; geo: GeoAdapter };
@@ -246,23 +231,22 @@ export const loadConfig = async (preloaded?: NjinConfig): Promise<void> => {
   } else {
     const path = join(process.cwd(), "config.ts");
 
-    userConfig = {};
-    try {
-      const mod = await import(path);
-      userConfig = mod.default ?? {};
-    } catch {
-      // No config.ts at the project root — run on defaults only.
-    }
+    // Without a config.ts the defaults run. One that fails to load must not: it would start on
+    // an empty database, with the admin's first-user setup open.
+    userConfig = existsSync(path) ? ((await import(path)).default ?? {}) : {};
   }
 
   const plugins = userConfig.plugins ?? [];
 
-  const db = {
-    path: userConfig.db?.path ?? "rocksdb://data",
-    namespace: userConfig.db?.namespace ?? "general",
-    database: userConfig.db?.database ?? "general",
-    auth: userConfig.db?.auth,
-  };
+  // Removed with SurrealDB in 2.0. Ignoring it would start an empty database instead.
+  if ("db" in userConfig) {
+    throw new Error(
+      "config.db is gone: SurrealDB is no longer supported. Stay on njin 1.x to keep that " +
+        "database, or remove `db` to start on SQLite (see `adapters.db` for other databases).",
+    );
+  }
+
+  const rootDir = userConfig.rootDir ?? process.cwd();
 
   // Plugin-contributed models/vars/hooks/events/routes come first, then the project's
   // own — a plugin is the foundation being extended, so its registrations run first and
@@ -288,13 +272,12 @@ export const loadConfig = async (preloaded?: NjinConfig): Promise<void> => {
         ...(userConfig.logger?.streams ?? []),
       ],
     },
-    rootDir: userConfig.rootDir ?? process.cwd(),
-    db,
+    rootDir,
     img: { hosts: userConfig.img?.hosts ?? [] },
     adapters: {
       file: userConfig.adapters?.file ?? bunFilesystemAdapter(),
-      db: userConfig.adapters?.db ?? surrealAdapter(db),
-      geo: userConfig.adapters?.geo ?? geoipLiteAdapter(),
+      db: userConfig.adapters?.db ?? defaultDbAdapter(rootDir),
+      geo: userConfig.adapters?.geo ?? { country: () => null },
     },
     models: [
       ...plugins.flatMap((p) => p.models ?? []),

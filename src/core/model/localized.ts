@@ -28,8 +28,7 @@ export const assertLocale = (locale: string) => {
 export const isOneLocale = (locale: string | undefined): locale is string =>
   typeof locale === "string" && locale !== "" && locale !== "all";
 
-// Nothing in it: null, an empty list, or an object whose every value is itself empty (a SQL
-// database reads an object with nothing set as null, SurrealDB as an object of nulls).
+// Nothing in it: null, an empty list, or an object whose every value is itself empty.
 export const isEmpty = (value: unknown): boolean =>
   value === null ||
   value === undefined ||

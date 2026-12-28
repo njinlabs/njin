@@ -279,3 +279,19 @@ describe("loadConfig — plugin permissions and admin plugins", () => {
     ).rejects.toThrow("Invalid actions");
   });
 });
+
+describe("loadConfig — database", () => {
+  it("defaults to SQLite under rootDir", async () => {
+    await loadConfig({ rootDir: "/srv/site" });
+
+    const { db } = getConfig().adapters;
+    expect(db.name).toBe("sqlite");
+    expect(db.describe?.()).toContain("app.db");
+  });
+
+  it("refuses the removed db option instead of ignoring it", async () => {
+    const legacy = { db: { path: "rocksdb://data" } } as object;
+
+    await expect(loadConfig(legacy)).rejects.toThrow("SurrealDB");
+  });
+});

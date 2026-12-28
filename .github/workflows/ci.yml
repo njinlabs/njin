@@ -35,10 +35,10 @@ jobs:
       - name: Test with coverage
         run: bun run test:coverage
 
-      - name: Test on SQLite
+      - name: Test on Postgres (PGlite)
         run: bun test --isolate
         env:
-          NJIN_TEST_ADAPTER: sqlite
+          NJIN_TEST_ADAPTER: postgres
 
   mysql:
     name: Test on ${{ matrix.name }}

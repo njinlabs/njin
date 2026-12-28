@@ -13,7 +13,7 @@ This page takes you from nothing to a running site with an admin panel.
 - **`tar` on your PATH.** The create command uses it to unpack the project template.
 - **An internet connection.** The create command downloads the project template and the admin panel.
 
-You do not need a database server. By default njin stores data in an embedded SurrealDB database inside the project folder.
+You do not need a database server. By default njin stores data in a SQLite file, `data/app.db`, inside the project folder.
 
 ## Create a project
 
@@ -87,10 +87,6 @@ bunx njin update --admin
 ### `bun install` failed
 
 The project was still scaffolded. Run `bun install` inside the project folder to retry.
-
-### The server fails with a database lock error
-
-The embedded database can be opened by only one process at a time. Stop the other `njin dev` or `njin start` process that uses the same project folder, then start again.
 
 ## Next steps
 

@@ -47,7 +47,7 @@ mock.module("../../src/modules/elysia", () => ({
 }));
 
 // The page route fire-and-forgets `analytics().track(...)` on every request (see view.ts) —
-// mocked so it doesn't reach the real (unconfigured) surreal()/logger() singletons and produce
+// mocked so it doesn't reach the real (unconfigured) db()/logger() singletons and produce
 // an unhandled rejection after a test returns. Spreads the real module's other exports for the
 // same reason as the mocks above.
 mock.module("../../src/modules/analytics", () => ({

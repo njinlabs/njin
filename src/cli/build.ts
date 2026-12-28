@@ -1,6 +1,5 @@
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
-import type { AdapterBuild } from "../core/db/contract";
 import { buildAdminPlugins } from "./build-admin-plugins";
 import { stageBuildAssets } from "./build-assets";
 
@@ -11,10 +10,7 @@ console.log("Building for production...\n");
 
 await stageBuildAssets(root, outDir);
 
-// The database adapter says what the build needs from it (native bindings to copy, packages to
-// keep out of the bundle, bundler patches) — this command doesn't know which database is in use.
-// We resolve the project's own config here (same file loadConfig() reads from process.cwd() at
-// runtime) to get at the adapter it configures.
+// The project's own config, the same file loadConfig() reads at runtime.
 const { loadConfig, getConfig } = await import("../core/runtime/config");
 await loadConfig();
 
@@ -26,26 +22,6 @@ try {
   console.error(
     `
 ✗ ${error instanceof Error ? error.message : String(error)}`,
-  );
-  process.exit(1);
-}
-
-// Each adapter says what it needs from the build, in the same shape.
-let adapterBuilds: AdapterBuild[];
-try {
-  const { db, geo } = getConfig().adapters;
-  const context = {
-    target: "compile",
-    outDir,
-    log: console.log,
-  } as const;
-  adapterBuilds = [
-    (await db.build?.(context)) ?? {},
-    (await geo.build?.(context)) ?? {},
-  ];
-} catch (error) {
-  console.error(
-    `\n✗ ${error instanceof Error ? error.message : String(error)}`,
   );
   process.exit(1);
 }
@@ -88,10 +64,8 @@ printBanner({ mode: "production" });
     // paths instead of positions inside the bundle.
     sourcemap: "inline",
     // vite is dev-only (view.ts gates it behind `if (isDev)`, dead in production) — bundling
-    // it would also drag in its own internal (not-installed) lazy `import("esbuild")`. The
-    // adapters add whatever else they can't have bundled.
-    external: ["vite", ...adapterBuilds.flatMap((b) => b.external ?? [])],
-    plugins: adapterBuilds.flatMap((b) => b.plugins ?? []),
+    // it would also drag in its own internal (not-installed) lazy `import("esbuild")`.
+    external: ["vite"],
     // The CLI's `bun build --compile` implicitly inlines process.env.NODE_ENV as "production";
     // the Bun.build() JS API doesn't, so view.ts's top-level `isDev` check would otherwise read
     // undefined and take the dev branch (importing the externalized, not-on-disk `vite`).
@@ -107,9 +81,6 @@ printBanner({ mode: "production" });
   }
 
   console.log(`\n✓ Compiled server -> out/${exeName}`);
-  for (const note of adapterBuilds.flatMap((b) => b.notes ?? [])) {
-    console.log(note);
-  }
   console.log(`\nRun it with:\n  cd out && ./${exeName}`);
 } finally {
   await rm(entryPath, { force: true });

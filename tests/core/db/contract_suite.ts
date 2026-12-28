@@ -6,7 +6,7 @@ import {
 } from "../../../src/core/db/contract";
 
 // The behavioural contract every DbAdapter has to satisfy. Run it against an adapter with
-// describeAdapter(name, factory) — see surreal_adapter.test.ts. Nothing in here may assume a
+// describeAdapter(name, factory) — see sqlite_adapter.test.ts. Nothing in here may assume a
 // particular database: ids are opaque strings, and search is only checked as far as the
 // adapter's own `capabilities.search` promises.
 

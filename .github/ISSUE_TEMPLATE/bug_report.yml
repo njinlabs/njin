@@ -24,7 +24,7 @@ body:
     id: database
     attributes:
       label: Database
-      options: [SurrealDB, PostgreSQL, SQLite, MySQL, MariaDB, Not related]
+      options: [SQLite, PostgreSQL, MySQL, MariaDB, Not related]
     validations:
       required: true
   - type: textarea

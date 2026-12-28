@@ -96,7 +96,7 @@ describe("user groups", () => {
 
     await accessGroup.destroy(group.id);
 
-    // An adapter that enforces links drops the entry; one that does not (SurrealDB) leaves a
+    // An adapter that enforces links drops the entry; one that does not leaves a
     // bare id behind. Either way there is no group record left to read grants from.
     const left = ((await user.show(created.id)).groups ?? []) as unknown[];
     expect(left.filter((entry) => typeof entry === "object")).toEqual([]);

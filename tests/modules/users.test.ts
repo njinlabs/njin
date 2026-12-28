@@ -52,8 +52,8 @@ const fakeDb = {
 };
 
 // Mock ../models/user's default export directly — users.ts's routes call `user.read/show/
-// create/update/destroy` from the model, not surreal() itself, so faking the model surface
-// is more direct than reimplementing makeModel()'s SurrealQL generation.
+// create/update/destroy` from the model, not db() itself, so faking the model surface
+// is more direct than reimplementing makeModel()'s queries.
 //
 // Spreads the real model first (table/prefix/name) — without --isolate, mock.module()
 // replaces the module in a registry shared across the whole test run, so a from-scratch

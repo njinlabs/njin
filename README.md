@@ -22,7 +22,7 @@ njin is a framework for company profiles, landing pages and content-driven websi
 - **Server-rendered pages.** File-based routing, templates, and fast static pages.
 - **Drafts, publishing and multiple languages** built in.
 - **Access you control.** Groups and permissions decide who can see and change what.
-- **Your choice of database.** SurrealDB, PostgreSQL, SQLite, MySQL and MariaDB.
+- **Your choice of database.** SQLite by default; PostgreSQL, MySQL and MariaDB.
 
 njin is built on [Bun](https://bun.sh).
 

@@ -22,7 +22,7 @@ It is a good fit if you:
 - Build sites or apps for clients and want an admin panel your team can use without writing one from scratch.
 - Currently split your work across a frontend, a backend, and a headless CMS, and spend too much time copying types and contracts between them.
 - Work with AI coding agents and want a codebase where the agent edits your logic without breaking the infrastructure around it.
-- Prefer a small, opinionated stack (Bun, Elysia, and SurrealDB by default) over assembling your own.
+- Prefer a small, opinionated stack (Bun, Elysia, and SQLite by default) over assembling your own.
 
 It is probably not the right choice if you need a mature plugin ecosystem, a large community, or a framework with years of production history behind it. njin is young, and it is honest about that.
 
@@ -38,7 +38,7 @@ njin is built around three ideas.
 
 **Agent-ready by default.** Your models are exposed over MCP, so AI agents can read and manage content through a defined interface instead of scraping or guessing.
 
-Under the hood, njin runs on Bun and Elysia, uses SurrealDB for storage by default (SQLite, PostgreSQL, and MySQL/MariaDB are also supported), EdgeJS for server-rendered templates, and Alpine.js for light interactivity in the browser.
+Under the hood, njin runs on Bun and Elysia, stores data in SQLite by default (PostgreSQL and MySQL/MariaDB are also supported), EdgeJS for server-rendered templates, and Alpine.js for light interactivity in the browser.
 
 ## What can you build with njin?
 

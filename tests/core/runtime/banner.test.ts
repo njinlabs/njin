@@ -7,7 +7,7 @@ import * as realConfig from "../../../src/core/runtime/config";
 const fakeConfig = {
   port: 4321,
   adapters: {
-    db: { name: "fake", describe: () => "rocksdb://data (ns/db)" },
+    db: { name: "fake", describe: () => "localhost:5432/app (public)" },
   },
   models: [async () => ({ default: {} }), async () => ({ default: {} })],
 };
@@ -37,8 +37,8 @@ describe("printBanner", () => {
       expect(logSpy).toHaveBeenCalledTimes(1);
       const output = logSpy.mock.calls[0]![0] as string;
       expect(output).toContain("http://localhost:4321");
-      expect(output).toContain("rocksdb://data");
-      expect(output).toContain("ns/db");
+      expect(output).toContain("localhost:5432/app");
+      expect(output).toContain("public");
       expect(output).toContain("2 registered");
       expect(output).toContain("not found");
       expect(output).toContain("development");

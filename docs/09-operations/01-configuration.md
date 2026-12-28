@@ -24,10 +24,9 @@ njin reads the file once when the server starts, so restart the server after you
 | --- | --- | --- |
 | `port` | The port the server listens on | `3000` |
 | `publicUrl` | The public address of the site, such as `https://example.com` | The address of each request |
-| `db` | The default database: its path, namespace, database and auth. See [Database](#database) | `rocksdb://data` |
-| `adapters.db` | Another database, instead of `db`. See [Database](#database) | SurrealDB from `db` |
+| `adapters.db` | The database. See [Database](#database) | SQLite, `data/app.db` |
 | `adapters.file` | Where uploaded files are stored. See [File adapters](/docs/models/files#file-adapters) | Filesystem, `./uploads` |
-| `adapters.geo` | Where analytics gets a visitor's country. See [Visitor country](#visitor-country) | geoip-lite country data |
+| `adapters.geo` | Where analytics gets a visitor's country. See [Visitor country](#visitor-country) | None: unknown |
 | `img.hosts` | External hosts that `/img` may fetch images from. See [Image optimization](/docs/website/image-optimization) | None |
 | `models`, `vars`, `helpers`, `hooks`, `events`, `routes` | What you register, each as a list of `() => import(...)` | Empty |
 | `plugins` | Installed [plugins](/docs/extending/plugins) | Empty |
@@ -39,51 +38,19 @@ njin reads the file once when the server starts, so restart the server after you
 | `permissions`, `admin` | Extra permissions and admin pages for your own project. See [Plugins](/docs/extending/plugins) | None |
 | `rootDir` | The base folder that project-relative paths resolve against | The current directory |
 
-Relative paths in the configuration, such as `./uploads` and `rocksdb://data`, resolve against the folder the server is started from. Run njin from the project folder (or from `out/` after a build).
+Relative paths in the configuration, such as `./uploads`, resolve against the folder the server is started from. Run njin from the project folder (or from `out/` after a build).
 
 ## Database
 
-### SurrealDB (the default)
+### SQLite (the default)
 
-SurrealDB is the default, and it runs embedded in your project, so no database server is needed:
+With no database in `config.ts`, njin uses SQLite and keeps everything in one file, `data/app.db` under `rootDir`. No database server is needed, and the folder is created for you.
 
-```ts
-export default defineConfig({
-  db: {
-    path: "rocksdb://data",
-    namespace: "general",
-    database: "general",
-  },
-});
-```
+SQLite suits one server. Keep the file on a local disk, not on a network share.
 
-`path` decides where the data is:
+### PostgreSQL and MySQL or MariaDB
 
-| Path | Where |
-| --- | --- |
-| `rocksdb://data` | Embedded. Stored in the `data/` folder. This is the default |
-| `surrealkv://data` | Embedded, with another storage engine |
-| `mem://` | Embedded, in memory. Everything is lost when the server stops |
-| `ws://`, `wss://`, `http://`, `https://` | A remote SurrealDB server |
-
-An embedded database can be opened by only one process at a time. Do not run two servers on the same folder.
-
-For a remote server, add `auth` with either a token or a username and password:
-
-```ts
-db: {
-  path: "wss://db.example.com",
-  auth: process.env.DB_TOKEN
-    ? process.env.DB_TOKEN
-    : { username: process.env.DB_USERNAME!, password: process.env.DB_PASSWORD! },
-},
-```
-
-Embedded engines take no `auth`.
-
-### SQLite, PostgreSQL and MySQL or MariaDB
-
-To use another database, pass its adapter in `adapters.db`. When you set it, the `db` option is ignored:
+To use another database, or another SQLite file, pass its adapter in `adapters.db`:
 
 ```ts
 import sqliteAdapter from "@njinlabs/njin/adapters/sqlite";
@@ -122,7 +89,7 @@ The tables are created and updated for you when the server starts.
 
 ## Visitor country
 
-[Analytics](/docs/rest-api/analytics) records the country of each visitor. By default it is looked up in the country data of [geoip-lite](https://www.npmjs.com/package/geoip-lite), which ships with njin. To get it from somewhere else, such as an outside service or a header your CDN adds, write an adapter in your project and pass it in `adapters.geo`:
+[Analytics](/docs/rest-api/analytics) can record the country of each visitor. njin ships no IP data, so the country is unknown until you say where it comes from: write an adapter in your project and pass it in `adapters.geo`. It can read a header your CDN adds, ask an outside service, or look the address up in data you install:
 
 ```ts
 import type { GeoAdapter } from "@njinlabs/njin/config";
@@ -140,8 +107,6 @@ export default defineConfig({
 `country` gets the visitor's `ip` (or `null`) and the request `headers`. It returns an ISO 3166-1 code such as `"ID"`, or `null` when it does not know, and may return a promise. It runs after the page is sent, so a slow lookup does not slow the page down. If it throws, the pageview is still recorded, without a country.
 
 An adapter that calls a service should set a timeout, cache what it gets back, and mind that it sends your visitors' addresses to that service.
-
-If your adapter ships files with a production build, give it a `build` function. It gets the output folder, and both `njin build` and `njin build:worker` call it.
 
 ## Logging
 
@@ -174,8 +139,6 @@ The starter `config.ts` reads these, and the starter `.env.example` lists them:
 | Variable | What it sets |
 | --- | --- |
 | `PORT` | `port` |
-| `DB_PATH`, `DB_NAMESPACE`, `DB_DATABASE` | The SurrealDB path, namespace and database |
-| `DB_TOKEN`, or `DB_USERNAME` and `DB_PASSWORD` | Auth for a remote SurrealDB |
 | `IMG_HOSTS` | A comma-separated list for `img.hosts` |
 | `FILE_DIR`, `S3_*` | Used if your `config.ts` passes them to a file adapter. For example `bunFilesystemAdapter({ dir: process.env.FILE_DIR })` |
 
