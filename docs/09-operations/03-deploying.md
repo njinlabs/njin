@@ -68,6 +68,23 @@ This needs your project folder, `node_modules` (`bun install`) and Bun on the se
 
 Use `build` when you want one folder to copy. Use `start` when you deploy the project folder itself, for example from git.
 
+## Deploying with a container
+
+A new project has a `Dockerfile` that runs `bun run build` and puts `out/` on a small Linux image. Use it with any host that builds from a Dockerfile. To try it on your machine:
+
+```bash
+docker compose up --build
+```
+
+The build reads your project folder, so commit `_admin/` and `bun.lock` along with your source. `.dockerignore` keeps `.env`, `data/` and `uploads/` out of the image: set environment variables on your host instead.
+
+- **Port.** The image listens on 3000. If your host sets `PORT`, `config.ts` reads it.
+- **Volumes.** Everything in a container is lost when it is replaced. Mount persistent storage at `/app/data` (the SQLite database) and `/app/uploads` (uploaded files). The server runs as user 1000, which must be able to write to both.
+- **One instance.** With SQLite, run exactly one container. To run more, use PostgreSQL or MySQL/MariaDB and the S3 file adapter. Each instance still has its own static page cache, and `purgeStatic()` only clears the one it runs on.
+- **Stopping.** On `SIGTERM` the server stops taking requests, finishes those in progress (for up to 8 seconds), closes the database and exits.
+
+A project made before the starter had these files can copy them from the [template](https://github.com/njinlabs/njin/tree/main/template), and add `publicUrl: process.env.PUBLIC_URL` to `config.ts`.
+
 ## Worker build
 
 `bunx njin build:worker` produces a bundled `out/worker.js` instead of a compiled program, together with the same `public/`, `src/views/` and `_admin/` folders. It is for hosting setups where a supervisor process runs njin sites as workers, and it runs from inside a project tree, using the real `node_modules`. Most projects use `build`.
@@ -78,7 +95,7 @@ Use `build` when you want one folder to copy. Use `start` when you deploy the pr
 - **Restart on failure.** An uncaught exception or unhandled rejection is logged and then the process exits. Run the server under something that restarts it: systemd, a process manager, or a container restart policy.
 - **SQLite is for one server.** For more than one, use PostgreSQL or MySQL/MariaDB.
 - **Put HTTPS in front of it.** Run a reverse proxy that terminates TLS, and have it pass `X-Forwarded-For`, `X-Forwarded-Host` and `X-Forwarded-Proto`. Analytics reads the visitor's address, and the site builds some of its addresses, from them.
-- **Set `publicUrl`.** In `config.ts`, set `publicUrl` to your site's public address, such as `https://example.com`. AI agents use it to find your sign-in details, and cached pages use it to build `request.url`.
+- **Set `publicUrl`.** In `config.ts`, set `publicUrl` to your site's public address, such as `https://example.com`. The starter reads it from `PUBLIC_URL`. AI agents use it to find your sign-in details, and cached pages use it to build `request.url`.
 - **Create the first admin.** On a new database, open `/_admin` and create the account right away. Setup is open to anyone until the first user exists.
 - **Add your image hosts.** If pages show images from other hosts, list them in `img.hosts`.
 - **Check that it is up.** `GET /api/setup/status` needs no sign-in and answers quickly, so it is handy as a health check.

@@ -1,0 +1,12 @@
+node_modules/
+out/
+public/
+
+# Secrets and local data stay out of the image.
+.env
+.env.*
+data/
+uploads/
+.cache/
+
+.git/

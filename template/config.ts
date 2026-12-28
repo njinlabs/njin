@@ -3,6 +3,8 @@ import { defineConfig } from "@njinlabs/njin/config";
 
 export default defineConfig({
   port: Number(process.env.PORT ?? 3000),
+  // The address visitors reach the site on, such as "https://example.com". Set it in production.
+  publicUrl: process.env.PUBLIC_URL,
   img: {
     hosts: process.env.IMG_HOSTS
       ? process.env.IMG_HOSTS.split(",")

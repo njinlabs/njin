@@ -2,6 +2,7 @@ import { describe, expect, it, mock } from "bun:test";
 import type { DbAdapter, TableDef } from "../../src/core/db/contract";
 import { internalTables } from "../../src/core/db/internal";
 import * as realConfig from "../../src/core/runtime/config";
+import { setServer } from "../../src/core/runtime/shutdown";
 import realUserModel from "../../src/models/user";
 
 // The db module only wires an adapter into the app: connect it during init(), sync every
@@ -178,6 +179,40 @@ describe("db module", () => {
     const tokens = synced.filter((t) => t.name === "token");
     expect(tokens).toHaveLength(1);
     expect(tokens[0]!.document).toBe(true);
+  });
+
+  it("drains the server before it closes the adapter", async () => {
+    extraModels = [];
+    closed = false;
+    const closedDuringDrain: boolean[] = [];
+    setServer({
+      stop: async () => {
+        await Bun.sleep(10);
+        closedDuringDrain.push(closed);
+      },
+    } as unknown as Parameters<typeof setServer>[0]);
+
+    const handlers: (() => Promise<void>)[] = [];
+    const originalOnce = process.once;
+    process.once = mock((_event: string, handler: () => Promise<void>) => {
+      handlers.push(handler);
+      return process;
+    });
+    const originalExit = process.exit;
+    process.exit = mock(() => undefined as never);
+
+    try {
+      const result = await db.init();
+      await result.spin!();
+      await handlers[0]!();
+
+      expect(closedDuringDrain).toEqual([false]);
+      expect(closed).toBe(true);
+    } finally {
+      process.once = originalOnce;
+      process.exit = originalExit;
+      setServer(undefined);
+    }
   });
 
   it("closes the adapter and exits the process on SIGINT/SIGTERM without touching the real listeners", async () => {

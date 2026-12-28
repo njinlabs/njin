@@ -12,6 +12,7 @@ import {
   PortInUseError,
   setListeningPort,
 } from "../core/runtime/port";
+import { setServer } from "../core/runtime/shutdown";
 import { serveWorker } from "../core/runtime/worker";
 import logger from "./logger";
 
@@ -102,6 +103,7 @@ const serveHot = async (app: AnyElysia) => {
   hot.app = app;
   // What a handler reads as `server` (the client's address, for one).
   app.server = hot.server;
+  setServer(hot.server);
   setListeningPort(hot.server.port);
 };
 
@@ -183,6 +185,7 @@ const elysia = makeModule(() => {
           await serveHot(app);
         } else {
           app.listen(await choosePort());
+          setServer(app.server);
           setListeningPort(app.server?.port);
         }
       },

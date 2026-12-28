@@ -3,6 +3,7 @@ import { internalTables } from "../core/db/internal";
 import { makeModule } from "../core/module";
 import { getConfig } from "../core/runtime/config";
 import { hot, isHot, oncePerProcess } from "../core/runtime/hot";
+import { drainServer } from "../core/runtime/shutdown";
 import { isDraftableVars } from "../core/vars";
 
 // Every table the app will touch: njin's own, the built-in user/file models, then whatever
@@ -98,6 +99,8 @@ const db = makeModule(() => {
         // Once per process: a reload would stack one more handler, each closing the connection.
         oncePerProcess("db-shutdown", () => {
           const shutdown = async () => {
+            // A request still being answered needs the database.
+            await drainServer();
             await (isHot() ? hot.adapter : adapter)?.close();
             process.exit(0);
           };

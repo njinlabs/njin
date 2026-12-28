@@ -21,6 +21,16 @@ Open `http://localhost:3000` to see the site, and `http://localhost:3000/_admin`
 | `bun run start` | Run the site in production mode |
 | `bun run test` | Run the tests |
 
+## Deploying with a container
+
+`Dockerfile` builds the site and runs it, for any host that takes a Dockerfile. To try it on your machine:
+
+```bash
+docker compose up --build
+```
+
+The database is in `/app/data` and uploaded files are in `/app/uploads`. Give both a persistent volume on your host, or they are lost on the next deploy. See `bunx njin docs operations/deploying`.
+
 ## Project Structure
 
 ```
