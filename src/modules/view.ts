@@ -272,6 +272,11 @@ type PageContext = {
   request: { path: string; url: string };
 };
 
+// Request data is shared on a renderer made for this render, not passed as state: a component
+// does not see its page's state, only globals and what the renderer shares.
+const requestRenderer = (edge: Edge, data: Record<string, unknown>) =>
+  edge.createRenderer().share(data);
+
 // Shared by the live route handler and the static build. A template's `abort()` is wrapped by
 // EdgeJS on its way out, so the original HttpError is saved here and rethrown unwrapped.
 export const renderPage = async (
@@ -284,13 +289,13 @@ export const renderPage = async (
   const ctx: { abortErr: HttpError | null } = { abortErr: null };
 
   try {
-    return await edge.render(template, {
+    return await requestRenderer(edge, {
       ...context,
       abort: (statusCode: number, message?: string) => {
         ctx.abortErr = new HttpError(statusCode, message);
         throw ctx.abortErr;
       },
-    });
+    }).render(template);
   } catch (err) {
     throw ctx.abortErr ?? err;
   }
@@ -322,8 +327,8 @@ const setupEdge = async (edge: Edge, viewsDir: string) => {
   edge.mount(viewsDir);
 
   edge.global("vite", await makeViteGlobal());
-  // Fallback abort for non-page contexts (components, error templates).
-  // Pages get a per-request override that saves the error before EdgeJS wraps it.
+  // Fallback abort for renders that are not a page's (error templates).
+  // A page render shares its own, which saves the error before EdgeJS wraps it.
   edge.global("abort", (statusCode: number, message?: string) => {
     throw new HttpError(statusCode, message);
   });
@@ -414,6 +419,12 @@ const view = makeModule(() => {
             if (file) return file;
           }
 
+          const live = {
+            params,
+            query,
+            request: { path, url: request.url },
+          };
+
           try {
             // Static routes render on their first hit and are then served from the cache until
             // purged or revalidated (see core/http/static_cache.ts). Dev always renders live.
@@ -440,11 +451,7 @@ const view = makeModule(() => {
               cacheHeaders = { "X-Njin-Cache": result.state };
               shared = { revalidate: staticRoute.revalidate };
             } else {
-              html = await renderPage(edge, template, {
-                params,
-                query,
-                request: { path, url: request.url },
-              });
+              html = await renderPage(edge, template, live);
               if (staticRoute) cacheHeaders = { "X-Njin-Cache": "BYPASS" };
             }
 
@@ -455,7 +462,7 @@ const view = makeModule(() => {
             if (err instanceof HttpError) {
               return htmlResponse(
                 request,
-                await renderHttpError(edge, viewsDir, err),
+                await renderHttpError(edge, viewsDir, err, live),
                 err.statusCode,
               );
             }
@@ -464,7 +471,7 @@ const view = makeModule(() => {
               logger().error(err);
               return htmlResponse(
                 request,
-                await renderHttpError(edge, viewsDir, new HttpError(500)),
+                await renderHttpError(edge, viewsDir, new HttpError(500), live),
                 500,
               );
             }
@@ -497,7 +504,7 @@ const view = makeModule(() => {
     }
 
     // Catch-all — must be registered last so specific routes take priority
-    controller.get("/*", async ({ path, request }) => {
+    controller.get("/*", async ({ path, query, request }) => {
       if (!isDev) {
         const file = await publicFile(path);
         if (file) return file;
@@ -505,7 +512,11 @@ const view = makeModule(() => {
 
       return htmlResponse(
         request,
-        await renderHttpError(edge, viewsDir, new HttpError(404)),
+        await renderHttpError(edge, viewsDir, new HttpError(404), {
+          params: {},
+          query,
+          request: { path, url: request.url },
+        }),
         404,
       );
     });
@@ -528,16 +539,17 @@ export async function renderHttpError(
   edge: Edge,
   viewsDir: string,
   error: HttpError,
+  context?: PageContext,
 ): Promise<string> {
   const templateFile = Bun.file(
     join(viewsDir, `errors/${error.statusCode}.edge`),
   );
   if (await templateFile.exists()) {
     try {
-      return await edge.render(`errors/${error.statusCode}`, {
-        statusCode: error.statusCode,
-        message: error.message,
-      });
+      return await requestRenderer(edge, { ...context }).render(
+        `errors/${error.statusCode}`,
+        { statusCode: error.statusCode, message: error.message },
+      );
     } catch (e) {
       logger().error(
         e,

@@ -5,4 +5,5 @@ export default defineConfig({
     () => import("./src/models/post"),
     () => import("./src/models/ghost"),
   ],
+  helpers: [() => import("./src/helpers/query")],
 });

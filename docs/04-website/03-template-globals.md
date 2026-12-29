@@ -5,7 +5,7 @@ description: The variables and functions available in every template.
 
 # Template globals
 
-These are available in every page, layout and component, without importing anything.
+These are available in every page, layout, component and error page, without importing anything.
 
 | Global | What it is |
 | --- | --- |
@@ -23,6 +23,8 @@ These are available in every page, layout and component, without importing anyth
 
 ## Request data
 
+`params`, `query` and `request` belong to the request being rendered, and you do not have to pass them to a component. A component prop with the same name replaces the value inside that component only.
+
 ```edge
 <p>Page {{ query.page ?? 1 }} of the blog</p>
 <a class="{{ request.path === '/about' ? 'active' : '' }}" href="/about">About</a>
@@ -38,6 +40,10 @@ request.url   http://localhost:3000/zz/5?a=1&b=2
 ```
 
 On a page that is [cached as static HTML](/docs/website/static-caching), `query` is empty and `request.path` is the path without a trailing slash, because the same HTML is served to every visitor.
+
+## Names
+
+Models, vars groups and helpers share one set of names with everything above and with the helpers EdgeJS has built in, such as `html` and `truncate`. A name used twice hides one of the two, so [`njin check`](/docs/operations/command-line#njin-check) reports it.
 
 ## Models and vars
 

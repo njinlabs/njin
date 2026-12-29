@@ -1,7 +1,7 @@
 import { describe, expect, it, mock } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import * as realConfig from "../../src/core/runtime/config";
 import * as realAnalyticsModule from "../../src/modules/analytics";
 import * as realElysiaModule from "../../src/modules/elysia";
@@ -199,5 +199,86 @@ describe("page routes (dev)", () => {
       process.chdir(cwd);
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("request data in templates", () => {
+  const withViews = async (
+    files: Record<string, string>,
+    run: (app: ReturnType<typeof fakeElysia.buildApp>) => Promise<void>,
+  ) => {
+    const dir = mkdtempSync(join(tmpdir(), "njin-view-request-"));
+    const cwd = process.cwd();
+    try {
+      for (const [name, content] of Object.entries(files)) {
+        const file = join(dir, "src", "views", name);
+        mkdirSync(dirname(file), { recursive: true });
+        writeFileSync(file, content);
+      }
+      fakeElysia.controllers.length = 0;
+      process.chdir(dir);
+      await view.init();
+      process.chdir(cwd);
+      await run(fakeElysia.buildApp());
+    } finally {
+      process.chdir(cwd);
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+  const seen = "{{ params.id }} {{ query.q }} {{ request.path }}";
+
+  it("reaches components, nested ones too, each request with its own", async () => {
+    await withViews(
+      {
+        "pages/[id].edge": "@!component('components/outer')",
+        "components/outer.edge": `outer ${seen}\n@!component('components/inner')`,
+        "components/inner.edge": `inner ${seen}`,
+      },
+      async (app) => {
+        const texts = await Promise.all(
+          ["/1?q=a", "/2?q=b"].map(async (path) =>
+            (await app.handle(new Request(`http://localhost${path}`))).text(),
+          ),
+        );
+        expect(texts).toEqual([
+          "outer 1 a /1inner 1 a /1",
+          "outer 2 b /2inner 2 b /2",
+        ]);
+      },
+    );
+  });
+
+  it("keeps the status of an abort() inside a component", async () => {
+    await withViews(
+      {
+        "pages/item.edge": "@!component('components/missing')",
+        "components/missing.edge": "{{ abort(404) }}",
+      },
+      async (app) => {
+        const res = await app.handle(new Request("http://localhost/item"));
+        expect(res.status).toBe(404);
+      },
+    );
+  });
+
+  it("reaches error templates", async () => {
+    await withViews(
+      {
+        "pages/[id].edge": "{{ abort(403) }}",
+        "errors/403.edge": `{{ statusCode }} ${seen}`,
+        "errors/404.edge":
+          "{{ statusCode }} {{ query.q }}\n@!component('components/path')",
+        "components/path.edge": "{{ request.path }}",
+      },
+      async (app) => {
+        const denied = await app.handle(new Request("http://localhost/7?q=a"));
+        expect(await denied.text()).toBe("403 7 a /7");
+
+        const missing = await app.handle(
+          new Request("http://localhost/no/where?q=b"),
+        );
+        expect(await missing.text()).toBe("404 b/no/where");
+      },
+    );
   });
 });

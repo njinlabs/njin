@@ -65,6 +65,11 @@ describe("renderErrorPage", () => {
   });
 });
 
+// An Edge whose renderer only has the given render().
+const fakeRender = (render: () => Promise<string>) => ({
+  createRenderer: () => ({ share: () => ({ render }) }),
+});
+
 describe("renderHttpError", () => {
   const dir = mkdtempSync(join(tmpdir(), "njin-view-"));
   const errorsDir = join(dir, "errors");
@@ -77,9 +82,9 @@ describe("renderHttpError", () => {
   it("renders the matching errors/<code>.edge template when it exists", async () => {
     writeFileSync(
       join(errorsDir, "404.edge"),
-      "not used directly — edge.render is mocked below",
+      "not used directly — the render is mocked below",
     );
-    const fakeEdge = { render: async () => "<h1>404 rendered</h1>" };
+    const fakeEdge = fakeRender(async () => "<h1>404 rendered</h1>");
 
     const html = await renderHttpError(
       fakeEdge as never,
@@ -95,11 +100,9 @@ describe("renderHttpError", () => {
       join(errorsDir, "500.edge"),
       "template exists but rendering fails",
     );
-    const fakeEdge = {
-      render: async () => {
-        throw new Error("template syntax error");
-      },
-    };
+    const fakeEdge = fakeRender(async () => {
+      throw new Error("template syntax error");
+    });
 
     try {
       const { HttpError } = await import("../../src/core/http/http_error");

@@ -19,6 +19,46 @@ import {
 
 const BUILT_IN_TARGETS = new Set(["user", "file", "access_group"]);
 
+// What a template is given besides the project's own names: njin's, then EdgeJS's.
+const TEMPLATE_GLOBALS = [
+  "params",
+  "query",
+  "request",
+  "abort",
+  "vite",
+  "imgOptimize",
+];
+
+// Models, vars groups and helpers are all template globals, in one namespace: a name used twice
+// silently hides one of the two.
+const globalNameProblems = (
+  names: { kind: string; name: string }[],
+): Problem[] => {
+  const taken = new Set([
+    ...TEMPLATE_GLOBALS,
+    ...Object.keys(new Edge().globals),
+  ]);
+  const owners = new Map<string, string>();
+  const problems: Problem[] = [];
+  for (const { kind, name } of names) {
+    const owner = owners.get(name);
+    if (taken.has(name)) {
+      problems.push({
+        kind,
+        message: `"${name}" is already a template global. Rename the ${kind}.`,
+      });
+    } else if (owner && owner !== kind) {
+      // The same kind twice is reported as registered twice.
+      problems.push({
+        kind,
+        message: `"${name}" is both a ${owner} and a ${kind}.`,
+      });
+    }
+    owners.set(name, kind);
+  }
+  return problems;
+};
+
 const modelProblems = (
   models: { prefix: string; validation: z.ZodObject }[],
   kind: string,
@@ -170,15 +210,13 @@ export const check = async (
         project.helpers.map((h) => h.value.name),
       ),
     );
-    // A prefix that is both a model and a vars group would be one template global twice.
-    for (const { value } of project.vars) {
-      if (prefixes.includes(value.prefix)) {
-        problems.push({
-          kind: "vars",
-          message: `"${value.prefix}" is both a model and a vars group.`,
-        });
-      }
-    }
+    problems.push(
+      ...globalNameProblems([
+        ...prefixes.map((name) => ({ kind: "model", name })),
+        ...project.vars.map((v) => ({ kind: "vars", name: v.value.prefix })),
+        ...project.helpers.map((h) => ({ kind: "helper", name: h.value.name })),
+      ]),
+    );
 
     const allowed = new Set([...prefixes, ...BUILT_IN_TARGETS]);
     problems.push(

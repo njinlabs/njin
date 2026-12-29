@@ -32,6 +32,7 @@ Checks the project without a request:
 
 - `config.ts` and every file it registers load, and a file that fails is named with its line
 - relations point at registered models, and no prefix is registered twice
+- no model, vars group or helper takes the name of another template global
 - files in `src/models`, `src/vars` and `src/helpers` that `config.ts` does not import are reported as `unregistered`
 - every template compiles
 - the whole app boots, on a throwaway in-memory database, so your data is not touched

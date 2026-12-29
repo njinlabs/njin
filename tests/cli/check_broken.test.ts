@@ -24,6 +24,7 @@ it("names every file that is wrong, by kind", async () => {
       (p) => p.kind === "template" && p.file === "src/views/pages/index.edge",
     ),
   ).toBe(true);
+  expect(has("helper", '"query" is already a template global')).toBe(true);
   // A boot would only stop at the first of these, so it does not run on top of them.
   expect(problems.some((p) => p.kind === "boot")).toBe(false);
 });
